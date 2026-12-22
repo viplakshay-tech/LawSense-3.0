@@ -101,5 +101,7 @@ jobs:
             echo "Generated avatar is unchanged; no commit is required."
           else
             git commit -m "build(guide): add generated realistic 3D lawyer avatar"
+            git fetch origin "${GITHUB_REF_NAME}"
+            git rebase "origin/${GITHUB_REF_NAME}"
             git push origin "HEAD:${GITHUB_REF_NAME}"
           fi
