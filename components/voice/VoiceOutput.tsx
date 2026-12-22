@@ -22,7 +22,7 @@ interface AudioAmplitudeGraph {
   player: HTMLAudioElement;
   source: MediaElementAudioSourceNode;
   analyser: AnalyserNode;
-  samples: Uint8Array;
+  samples: Uint8Array<ArrayBuffer>;
   frameId: number | null;
   lastPublishedAt: number;
   tick: () => void;
@@ -105,7 +105,7 @@ export default function VoiceOutput({ text, language, responseId = 'guide-respon
   // This lets browsers unlock Web Audio while user activation is still present.
   const prepareAmplitudeAudio = (): AudioContext | null => {
     if (typeof window === 'undefined') return null;
-    const browserWindow = window as Window & { webkitAudioContext?: typeof AudioContext };
+    const browserWindow = window as Window & { AudioContext?: typeof AudioContext; webkitAudioContext?: typeof AudioContext };
     const AudioContextConstructor = browserWindow.AudioContext ?? browserWindow.webkitAudioContext;
     if (!AudioContextConstructor) return null;
 
