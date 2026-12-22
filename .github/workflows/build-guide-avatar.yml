@@ -28,7 +28,7 @@ jobs:
       - name: Check out feature branch
         uses: actions/checkout@v4
         with:
-          ref: ${{ github.ref_name }
+          ref: ${{ github.ref_name }}
           persist-credentials: true
 
       - name: Set up Node.js
