@@ -1,13 +1,22 @@
+import { Suspense } from 'react';
 import { notFound } from 'next/navigation';
+import { connection } from 'next/server';
 import AvatarPreviewClient from './AvatarPreviewClient';
 
-export const dynamic = 'force-dynamic';
-
 /**
- * Deliberately gated: the avatar preview is only exposed in an explicitly
- * enabled development/CI environment. It is not a public production feature.
+ * Runtime-gated preview: Cache Components prerenders the public shell and
+ * evaluates this server-only feature flag only after a real request arrives.
  */
-export default function AvatarPreviewPage() {
+async function AvatarPreviewRequestGate() {
+  await connection();
   if (process.env.LAWSENSE_AVATAR_PREVIEW !== '1') notFound();
   return <AvatarPreviewClient />;
+}
+
+export default function AvatarPreviewPage() {
+  return (
+    <Suspense fallback={<main className="min-h-screen bg-[#080c13]" aria-label="Checking preview access" />}>
+      <AvatarPreviewRequestGate />
+    </Suspense>
+  );
 }
