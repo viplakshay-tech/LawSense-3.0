@@ -6,7 +6,8 @@ import { useRouter } from 'next/navigation';
 import { useCaseState } from '@/app/case/[id]/CaseStateProvider';
 import { OPEN_LEGAL_ADVISORY_EVENT } from '@/components/case-shell/legal-advisory-events';
 import type { AvatarSpeechTiming } from '@/components/guide-presence/avatar/types';
-import { createApproximateWordVisemeTiming } from '@/components/voice/conversation';
+import { createApproximateWordVisemeTiming, resolveGuideSpeechLanguage, selectGuideSpeechVoice } from '@/components/voice/conversation';
+import { getGuideSessionSnapshot } from '@/lib/guide-session';
 import { createGuideActionBridge } from '@/components/guide-actions';
 import type {
   GuideActionAdapter,
@@ -299,6 +300,15 @@ export function GuideRuntimeProvider({ caseId, children }: { caseId: string; chi
 
         return new Promise<void>((resolve, reject) => {
           const utterance = new SpeechSynthesisUtterance(text);
+          const speechSettings = resolveGuideSpeechLanguage(getGuideSessionSnapshot(caseId).language);
+          utterance.lang = speechSettings.locale;
+          utterance.rate = 0.97;
+          utterance.pitch = 1.02;
+          const preferredVoice = selectGuideSpeechVoice(
+            window.speechSynthesis.getVoices(),
+            speechSettings.voiceLanguage,
+          );
+          if (preferredVoice) utterance.voice = preferredVoice;
           let settled = false;
           const finish = (error?: Error) => {
             if (activeUtterance.current !== utterance || settled) return;
