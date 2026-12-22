@@ -128,6 +128,11 @@ test('local generated audio uses an analyser envelope with the jaw fallback inst
   assert.match(avatarRendererSource, /amplitudeMouthOpen/);
   assert.match(avatarRendererSource, /amplitudeMouthOpen \?\? \(0\.045/);
   assert.match(voiceOutputSource, /const amplitudeContext = prepareAmplitudeAudio\(\)/);
+  assert.ok(voiceOutputSource.includes("closeAmplitudeAudio();\n    if (audio.current)"));
+  assert.ok(voiceOutputSource.includes("void context.close().catch"));
+  assert.ok(voiceOutputSource.includes("graph.source.disconnect()"));
+  assert.ok(voiceOutputSource.includes("graph.analyser.disconnect()"));
+  assert.ok(voiceOutputSource.includes("player.onpause = () => {\n          if (operation.current !== operationId || audio.current !== player || player.ended) return;\n          setState('paused');\n          stopAmplitudeFrame();"));
 });
 
 test('response playback forwards browser word-boundary visemes into the live consultation avatar', () => {
