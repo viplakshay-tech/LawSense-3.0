@@ -48,7 +48,7 @@ test('renderer and internal preview expose a safe same-origin model comparison',
   const preview = await readFile(new URL('../../app/dev/avatar-preview/AvatarPreviewClient.tsx', import.meta.url), 'utf8');
   assert.match(renderer, /mouthpucker/i);
   assert.match(renderer, /tongueout/i);
-  assert.match(renderer, /\\(\\^\\|:\\)head\\$/i);
+  assert.ok(renderer.includes('if (!headBone && /(^|:)head$/i.test(name)) {'));
   assert.match(preview, /Rocketbox Sophia/);
   assert.match(preview, /lawsense-guide-rocketbox-sophia\\.glb/);
 });

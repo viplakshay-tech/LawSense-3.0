@@ -97,5 +97,6 @@ test('internal preview can compare a second same-origin GLB without changing the
   assert.match(guidePresenceTypes, /modelUrl\?: string/);
   assert.match(guidePresence, /modelUrl=\{modelUrl\}/);
   assert.match(renderer, /props\.modelUrl \?\? configuredModelUrl/);
-  assert.match(renderer, /setReady\(false\)/);
+  assert.match(renderer, /readyModelUrl === modelUrl/);
+  assert.match(renderer, /setReadyModelUrl\(modelUrl\)/);
 });
