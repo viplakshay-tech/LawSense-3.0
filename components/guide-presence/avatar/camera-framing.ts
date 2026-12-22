@@ -39,3 +39,28 @@ export function calculateAvatarCameraDistance({
 
   return Math.max(verticalDistance, horizontalDistance) * margin + objectDepth / 2;
 }
+
+
+export interface AvatarCameraFramingPreset {
+  /** Vertical world-space span shown by the consultation portrait. */
+  objectHeight: number;
+  /** World-space Y coordinate at the center of the portrait frame. */
+  targetY: number;
+  margin: number;
+}
+
+const AVATAR_CAMERA_PRESETS: Record<'compact' | 'regular' | 'hero', AvatarCameraFramingPreset> = {
+  // Compact presence shows the face and shoulders, not the full character.
+  compact: { objectHeight: 0.62, targetY: 0.82, margin: 1.08 },
+  // Regular presence keeps a tight head-and-shoulders consultation crop.
+  regular: { objectHeight: 1.02, targetY: 0.615, margin: 1.08 },
+  // Hero presence shows the head, shoulders and upper torso/waist.
+  hero: { objectHeight: 1.34, targetY: 0.455, margin: 1.08 },
+};
+
+/** Consultation framing presets, measured against the normalized 2.25 m rig. */
+export function getAvatarCameraFramingPreset(
+  size: 'compact' | 'regular' | 'hero' = 'regular',
+): AvatarCameraFramingPreset {
+  return AVATAR_CAMERA_PRESETS[size];
+}
