@@ -165,6 +165,16 @@ jobs:
         working-directory: tests/browser-e2e
         env:
           LAWSENSE_AUTH_TEST_BYPASS: "1"
+          LAWSENSE_AVATAR_PREVIEW: "1"
+
+      - name: Upload browser and 3D avatar visual QA artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: lawsense-browser-visual-qa
+          path: tests/browser-e2e/test-results/
+          if-no-files-found: ignore
+          retention-days: 14
 
   backend:
     name: Python backend tests
