@@ -15,12 +15,17 @@ export interface AvatarVisemeCue {
   phoneme?: string;
 }
 
-/** A caller-owned speech clock and its aligned phoneme/viseme cues. */
+/**
+ * Caller-owned speech clock. Cues may be word-boundary approximations or
+ * aligned phoneme/viseme data; mouthOpen is a separate amplitude-only signal.
+ */
 export interface AvatarSpeechTiming {
   currentTimeMs: number;
   /** performance.now() timestamp used to advance the cue clock between React updates. */
   updatedAtMs?: number;
   cues: readonly AvatarVisemeCue[];
+  /** Normalized audio-envelope jaw opening (0..1); never a phoneme/viseme label. */
+  mouthOpen?: number;
 }
 
 export type AvatarEmotion =

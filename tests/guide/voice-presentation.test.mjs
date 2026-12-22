@@ -5,6 +5,7 @@ import { validateGuideActionCommand } from '../../components/guide-actions/valid
 import { createGuideActionBridge } from '../../components/guide-actions/bridge.ts';
 import { beginGuideTurn, clearGuideSession, finishGuideTurn, getGuideSessionSnapshot, invalidateGuideTurn, isGuideTurnCurrent } from '../../lib/guide-session.ts';
 import { guideVoiceSnapshotForEvent } from '../../components/guide-runtime/voice-adapter/visual-state.ts';
+import { estimateMouthOpenFromSamples } from '../../components/voice/audio-amplitude.ts';
 import {
   createGuideConversationResponse,
   createApproximateWordVisemeTiming,
@@ -32,6 +33,7 @@ const guideSessionSource = await readFile(new URL('../../lib/guide-session.ts', 
 const guideApiSource = await readFile(new URL('../../lib/api.ts', import.meta.url), 'utf8');
 const voiceConversationSource = await readFile(new URL('../../components/voice/GuideConversation.tsx', import.meta.url), 'utf8');
 const voiceOutputSource = await readFile(new URL('../../components/voice/VoiceOutput.tsx', import.meta.url), 'utf8');
+const avatarRendererSource = await readFile(new URL('../../components/guide-presence/avatar/Realistic3DAvatarRenderer.jsx', import.meta.url), 'utf8');
 const voiceCaseClientSource = await readFile(new URL('../../app/case/[id]/voice/VoiceCaseClient.tsx', import.meta.url), 'utf8');
 const guideControlSurfaceSource = await readFile(new URL('../../components/guide-presence/GuideControlSurface.tsx', import.meta.url), 'utf8');
 const persistentLegalAdvisory = await readFile(new URL('../../components/case-shell/PersistentLegalAdvisory.tsx', import.meta.url), 'utf8');
@@ -114,6 +116,18 @@ test('separate response playback shares the Guide language locale and voice-sele
   assert.match(voiceOutputSource, /nextUtterance\.lang = speechSettings\.locale/);
   assert.match(voiceOutputSource, /selectGuideSpeechVoice\(voices, speechSettings\.voiceLanguage\)/);
   assert.match(voiceOutputSource, /nextUtterance\.pitch = 1\.02/);
+});
+
+test('local generated audio uses an analyser envelope with the jaw fallback instead of fake visemes', () => {
+  assert.match(voiceOutputSource, /createMediaElementSource\(player\)/);
+  assert.match(voiceOutputSource, /createAnalyser\(\)/);
+  assert.match(voiceOutputSource, /getByteTimeDomainData/);
+  assert.match(voiceOutputSource, /mouthOpen: estimateMouthOpenFromSamples/);
+  assert.match(voiceOutputSource, /analyser\.connect\(context\.destination\)/);
+  assert.match(voiceOutputSource, /source\.connect\(context\.destination\)/);
+  assert.match(avatarRendererSource, /amplitudeMouthOpen/);
+  assert.match(avatarRendererSource, /amplitudeMouthOpen \?\? \(0\.045/);
+  assert.match(voiceOutputSource, /const amplitudeContext = prepareAmplitudeAudio\(\)/);
 });
 
 test('response playback forwards browser word-boundary visemes into the live consultation avatar', () => {
@@ -380,6 +394,29 @@ test('shared Guide speech timing drives the persistent and workspace avatar rend
   assert.match(guideRuntimeProvider, /setSpeechTiming\(null\)/);
   assert.match(guideControlSurfaceSource, /speechTiming=\{speechTiming \?\? undefined\}/);
   assert.match(guideWorkspaceSource, /speechTiming=\{speechTiming \?\? undefined\}/);
+});
+
+test('local audio amplitude produces bounded jaw opening without inventing phoneme cues', () => {
+  const silence = new Uint8Array(128).fill(128);
+  const quiet = Uint8Array.from({ length: 128 }, (_, index) =>
+    Math.round(128 + Math.sin(index * Math.PI * 2 / 16) * 2),
+  );
+  const moderate = Uint8Array.from({ length: 128 }, (_, index) =>
+    Math.round(128 + Math.sin(index * Math.PI * 2 / 16) * 22),
+  );
+  const loud = Uint8Array.from({ length: 128 }, (_, index) =>
+    Math.round(128 + Math.sin(index * Math.PI * 2 / 16) * 55),
+  );
+
+  assert.equal(estimateMouthOpenFromSamples(new Uint8Array()), 0);
+  assert.equal(estimateMouthOpenFromSamples(silence), 0);
+  assert.equal(estimateMouthOpenFromSamples(quiet), 0);
+  const moderateOpening = estimateMouthOpenFromSamples(moderate);
+  const loudOpening = estimateMouthOpenFromSamples(loud);
+  assert.ok(moderateOpening > 0);
+  assert.ok(loudOpening > moderateOpening);
+  assert.ok(loudOpening <= 0.78);
+  assert.ok(estimateMouthOpenFromSamples([128, Number.NaN, 128]) >= 0);
 });
 
 test('browser speech word boundaries produce bounded, monotonic approximate viseme cues', () => {

@@ -6,6 +6,7 @@ import type { GuideVoiceEvent } from '@/components/guide-runtime/voice-adapter/e
 import type { AvatarSpeechTiming } from '@/components/guide-presence/avatar/types';
 import { getVoiceProviderAvailability, synthesizeVoiceSpeech } from '@/lib/api';
 import { createApproximateWordVisemeTiming, resolveGuideSpeechLanguage, selectGuideSpeechVoice } from './conversation';
+import { estimateMouthOpenFromSamples } from './audio-amplitude';
 
 type OutputState = 'checking' | 'ready' | 'starting' | 'speaking' | 'paused' | 'unavailable' | 'error';
 type OutputMode = 'local' | 'browser' | 'unavailable';
@@ -16,6 +17,16 @@ type PlaybackEventInput =
   | { type: 'speech_cancelled' }
   | { type: 'speech_failed'; detail: string }
   | { type: 'speech_unavailable' };
+
+interface AudioAmplitudeGraph {
+  player: HTMLAudioElement;
+  source: MediaElementAudioSourceNode;
+  analyser: AnalyserNode;
+  samples: Uint8Array;
+  frameId: number | null;
+  lastPublishedAt: number;
+  tick: () => void;
+}
 
 interface VoiceOutputProps {
   text: string;
@@ -39,6 +50,8 @@ export default function VoiceOutput({ text, language, responseId = 'guide-respon
   const startTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const onEventRef = useRef(onEvent);
   const onSpeechTimingChangeRef = useRef(onSpeechTimingChange);
+  const audioContextRef = useRef<AudioContext | null>(null);
+  const amplitudeGraphRef = useRef<AudioAmplitudeGraph | null>(null);
   const [state, setState] = useState<OutputState>('checking');
   const [mode, setMode] = useState<OutputMode>('unavailable');
   const [activeMode, setActiveMode] = useState<OutputMode>('unavailable');
@@ -63,7 +76,120 @@ export default function VoiceOutput({ text, language, responseId = 'guide-respon
     startTimer.current = null;
   };
 
+  const stopAmplitudeFrame = () => {
+    const graph = amplitudeGraphRef.current;
+    if (!graph) return;
+    if (graph.frameId !== null) cancelAnimationFrame(graph.frameId);
+    graph.frameId = null;
+    onSpeechTimingChangeRef.current?.(null);
+  };
+
+  const closeAmplitudeAudio = () => {
+    const graph = amplitudeGraphRef.current;
+    stopAmplitudeFrame();
+    if (graph) {
+      try { graph.source.disconnect(); } catch { /* already disconnected */ }
+      try { graph.analyser.disconnect(); } catch { /* already disconnected */ }
+      amplitudeGraphRef.current = null;
+    }
+
+    const context = audioContextRef.current;
+    audioContextRef.current = null;
+    if (context && context.state !== 'closed') {
+      void context.close().catch(() => undefined);
+    }
+    onSpeechTimingChangeRef.current?.(null);
+  };
+
+  // Called synchronously from the Play click before the local TTS request.
+  // This lets browsers unlock Web Audio while user activation is still present.
+  const prepareAmplitudeAudio = (): AudioContext | null => {
+    if (typeof window === 'undefined') return null;
+    const browserWindow = window as Window & { webkitAudioContext?: typeof AudioContext };
+    const AudioContextConstructor = browserWindow.AudioContext ?? browserWindow.webkitAudioContext;
+    if (!AudioContextConstructor) return null;
+
+    try {
+      const context = new AudioContextConstructor();
+      audioContextRef.current = context;
+      if (context.state === 'suspended') void context.resume().catch(() => undefined);
+      return context;
+    } catch {
+      return null;
+    }
+  };
+
+  const startAmplitudeTracking = (player: HTMLAudioElement, context: AudioContext) => {
+    if (context.state === 'closed') return;
+
+    const existing = amplitudeGraphRef.current;
+    if (existing?.player === player) {
+      if (existing.frameId === null && !player.paused && !player.ended) existing.tick();
+      return;
+    }
+
+    let source: MediaElementAudioSourceNode;
+    try {
+      source = context.createMediaElementSource(player);
+    } catch {
+      return;
+    }
+
+    let analyser: AnalyserNode;
+    try {
+      analyser = context.createAnalyser();
+      analyser.fftSize = 512;
+      analyser.smoothingTimeConstant = 0.72;
+      source.connect(analyser);
+      // Keep the audio audible; the analyser is a parallel observation point.
+      analyser.connect(context.destination);
+    } catch {
+      // If analyser setup fails after the media source is created, reconnect
+      // the source directly so the user never loses the spoken response.
+      try { source.disconnect(); } catch { /* no connection yet */ }
+      try { source.connect(context.destination); } catch { /* browser Web Audio unavailable */ }
+      return;
+    }
+
+    const graph: AudioAmplitudeGraph = {
+      player,
+      source,
+      analyser,
+      samples: new Uint8Array(analyser.fftSize),
+      frameId: null,
+      lastPublishedAt: 0,
+      tick: () => undefined,
+    };
+
+    graph.tick = () => {
+      if (amplitudeGraphRef.current !== graph) return;
+      if (player.paused || player.ended || context.state !== 'running') {
+        graph.frameId = null;
+        onSpeechTimingChangeRef.current?.(null);
+        return;
+      }
+
+      analyser.getByteTimeDomainData(graph.samples);
+      const now = performance.now();
+      // Keep React updates around 20 Hz; the renderer interpolates between them.
+      if (now - graph.lastPublishedAt >= 50) {
+        graph.lastPublishedAt = now;
+        onSpeechTimingChangeRef.current?.({
+          currentTimeMs: Math.max(0, player.currentTime * 1000),
+          updatedAtMs: now,
+          cues: [],
+          mouthOpen: estimateMouthOpenFromSamples(graph.samples),
+        });
+      }
+      graph.frameId = requestAnimationFrame(graph.tick);
+    };
+
+    amplitudeGraphRef.current = graph;
+    graph.tick();
+  };
+
   const releaseAudio = () => {
+    closeAmplitudeAudio();
     if (audio.current) {
       audio.current.onplay = null;
       audio.current.onpause = null;
@@ -253,6 +379,7 @@ export default function VoiceOutput({ text, language, responseId = 'guide-respon
     if (mode === 'local') {
       const controller = new AbortController();
       request.current = controller;
+      const amplitudeContext = prepareAmplitudeAudio();
       setActiveMode('local');
       setState('starting');
       try {
@@ -269,11 +396,20 @@ export default function VoiceOutput({ text, language, responseId = 'guide-respon
           onSpeechTimingChangeRef.current?.(null);
           setState('speaking');
           emit({ type: 'speech_started' });
+
+          if (amplitudeContext && amplitudeContext.state !== 'closed') {
+            const beginTracking = () => {
+              if (operation.current !== operationId || audio.current !== player || player.paused) return;
+              startAmplitudeTracking(player, amplitudeContext);
+            };
+            if (amplitudeContext.state === 'running') beginTracking();
+            else void amplitudeContext.resume().then(beginTracking).catch(() => undefined);
+          }
         };
         player.onpause = () => {
           if (operation.current !== operationId || audio.current !== player || player.ended) return;
           setState('paused');
-          onSpeechTimingChangeRef.current?.(null);
+          stopAmplitudeFrame();
           emit({ type: 'speech_paused' });
         };
         player.onended = () => {

@@ -55,6 +55,9 @@ test('3D runtime is client-only and falls back to the illustrated Guide', () => 
   assert.match(surface, /getConfiguredAvatarAdapter\(props\.size\)/);
   assert.match(renderer, /if \(reducedMotion\) \{[\s\S]*?if \(actionChanged\) mixer\.update\(0\)/);
   assert.match(renderer, /headAppliedX = reducedMotion \? 0/);
+  assert.match(avatarTypes, /mouthOpen\?: number/);
+  assert.match(renderer, /amplitudeMouthOpen = typeof current\.speechTiming\?\.mouthOpen === 'number'/);
+  assert.match(renderer, /Math\.max\(0, Math\.min\(0\.78, current\.speechTiming\.mouthOpen\)\)/);
   assert.match(rendererLoader, /lazy\(\(\) => import\('\.\/Realistic3DAvatarRenderer'\)\)/);
   assert.match(rendererLoader, /Suspense fallback/);
   for (const viseme of ['viseme_pp', 'viseme_ff', 'viseme_th', 'viseme_dd', 'viseme_kk', 'viseme_ch', 'viseme_ss', 'viseme_nn', 'viseme_rr', 'viseme_aa', 'viseme_e', 'viseme_i', 'viseme_o', 'viseme_u']) {

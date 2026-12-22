@@ -18,6 +18,7 @@
 - The renderer suspends its animation-frame loop while the browser tab is hidden or the avatar stage is outside the viewport, then resumes when it becomes visible again.
 - Camera framing is calculated from the actual GLB bounds and viewport aspect ratio. It recalculates on resize and has unit coverage for portrait phone, square workspace and wide desktop layouts.
 - Browser speech word-boundary events create **approximate** viseme timing in the shared Guide Runtime. Timing is passed to the main Guide workspace and compact persistent Guide presence, as well as the existing dedicated voice surface. Timing is cleared on interruption/end.
+- Local generated-audio playback now uses a browser Web Audio analyser to estimate a bounded RMS mouth-opening envelope. This drives the jaw fallback only; it does not infer or fabricate phoneme/viseme labels. Unsupported or failed analyser setup leaves the audio path audible and retains the renderer's existing gentle fallback.
 - The main Guide speech action now reads the case-scoped English/Hindi/Hinglish preference, sets the corresponding Indian English/Hindi locale, and selects a matching installed browser voice when available.
 - The separate response-playback control now uses the same English/Hindi/Hinglish locale mapping and shared language-matched voice-selection policy, including the same pitch setting for browser playback.
 - Browser word-boundary timing from that response-playback control is now forwarded into the hero consultation avatar; timing is cleared on pause, completion, interruption and playback failure. Local generated audio still uses the renderer's restrained jaw fallback because it has no aligned phoneme/viseme timestamps.
@@ -42,6 +43,8 @@ Browser SpeechSynthesis word-boundary cues are still approximate rather than pho
 The response-playback avatar timing integration is in this branch head and awaits the next full CI run.
 
 ## Remaining release gates
+
+- Verify amplitude-driven local-audio jaw motion on the target Windows laptop and representative Android browsers; confirm audio remains audible, the analyser is released on pause/end/unmount, and unsupported Web Audio falls back cleanly.
 
 1. Confirm the rerun of all quality gates passes, including the browser asset/licence smoke test and Guide focus restoration journey.
 2. Visually inspect the actual 3D character in the LawSense workspace; review head framing, expression strength, animation transitions and cultural/visual appropriateness before enabling it by default.

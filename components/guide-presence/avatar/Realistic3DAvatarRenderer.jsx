@@ -350,8 +350,13 @@ export default function Realistic3DAvatarRenderer(props) {
 
         const speaking = current.speechState === 'speaking' || current.visualState === 'SPEAKING';
         const viseme = visemeFor(current);
+        const amplitudeMouthOpen = typeof current.speechTiming?.mouthOpen === 'number'
+          ? Math.max(0, Math.min(0.78, current.speechTiming.mouthOpen))
+          : null;
         const envelope = speaking
-          ? (viseme ? (CLOSED_VISEMES.has(viseme) ? 0.48 : 0.9) : 0.045 + Math.abs(Math.sin(elapsed * 10.5)) * 0.12)
+          ? (viseme
+            ? (CLOSED_VISEMES.has(viseme) ? 0.48 : 0.9)
+            : amplitudeMouthOpen ?? (0.045 + Math.abs(Math.sin(elapsed * 10.5)) * 0.12))
           : 0;
         let hasVisemeMorph = false;
         const patterns = viseme ? VISEME_TARGETS[viseme] : null;
