@@ -3,7 +3,7 @@ import type { CanonicalGuidePresenceState } from '../types';
 
 export type AvatarSpeechState = 'idle' | 'speaking' | 'paused' | 'interrupted';
 
-export type AvatarViseme = 'sil' | 'rest' | 'A' | 'E' | 'I' | 'O' | 'U' | 'M' | 'FV' | 'L';
+export type AvatarViseme = 'sil' | 'rest' | 'A' | 'E' | 'I' | 'O' | 'U' | 'M' | 'FV' | 'L' | 'TH' | 'DD' | 'KK' | 'CH' | 'SS' | 'NN' | 'RR';
 
 export interface AvatarVisemeCue {
   /** Offset from the beginning of the current utterance. */
