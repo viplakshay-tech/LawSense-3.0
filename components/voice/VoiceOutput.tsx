@@ -23,10 +23,6 @@ interface VoiceOutputProps {
   onEvent?: (event: GuideVoiceEvent) => void;
 }
 
-function speechLanguage(language: string | null | undefined): string {
-  return resolveGuideSpeechLanguage(apiLanguage(language)).locale;
-}
-
 function apiLanguage(language: string | null | undefined): 'english' | 'hindi' | 'hinglish' {
   if (language === 'english' || language === 'hindi' || language === 'hinglish') return language;
   return 'hindi';
