@@ -85,6 +85,20 @@ export function createApproximateWordVisemeTiming(
 }
 
 export type GuideConversationLanguage = 'English' | 'Hindi' | 'Hinglish';
+export type GuideSessionLanguage = 'english' | 'hindi' | 'hinglish';
+
+export interface GuideSpeechLanguageSettings {
+  locale: 'en-IN' | 'hi-IN';
+  voiceLanguage: GuideConversationLanguage;
+}
+
+/** Map the shared case-scoped language choice to the browser TTS locale and voice selector. */
+export function resolveGuideSpeechLanguage(language: GuideSessionLanguage): GuideSpeechLanguageSettings {
+  if (language === 'hindi') return { locale: 'hi-IN', voiceLanguage: 'Hindi' };
+  if (language === 'hinglish') return { locale: 'hi-IN', voiceLanguage: 'Hinglish' };
+  return { locale: 'en-IN', voiceLanguage: 'English' };
+}
+
 export type GuideConversationStatus =
   | 'idle'
   | 'requesting_permission'
