@@ -7,6 +7,8 @@ const surface = await readFile(new URL('../../components/guide-presence/avatar/A
 const guidePresence = await readFile(new URL('../../components/guide-presence/GuidePresence.tsx', import.meta.url), 'utf8');
 const renderer = await readFile(new URL('../../components/guide-presence/avatar/Realistic3DAvatarRenderer.jsx', import.meta.url), 'utf8');
 const rendererLoader = await readFile(new URL('../../components/guide-presence/avatar/Realistic3DAvatarRendererLoader.tsx', import.meta.url), 'utf8');
+const avatarTypes = await readFile(new URL('../../components/guide-presence/avatar/types.ts', import.meta.url), 'utf8');
+const character = JSON.parse(await readFile(new URL('../../assets/avatar/lawsense-guide.json', import.meta.url), 'utf8'));
 
 test('avatar model defaults to the local public model path', () => {
   assert.equal(DEFAULT_AVATAR_MODEL_URL, '/models/lawsense-guide.glb');
@@ -41,4 +43,20 @@ test('3D runtime is client-only and falls back to the illustrated Guide', () => 
   assert.match(renderer, /webglcontextlost/);
   assert.match(rendererLoader, /lazy\(\(\) => import\('\.\/Realistic3DAvatarRenderer'\)\)/);
   assert.match(rendererLoader, /Suspense fallback/);
+  for (const viseme of ['viseme_pp', 'viseme_ff', 'viseme_th', 'viseme_dd', 'viseme_kk', 'viseme_ch', 'viseme_ss', 'viseme_nn', 'viseme_rr', 'viseme_aa', 'viseme_e', 'viseme_i', 'viseme_o', 'viseme_u']) {
+    assert.match(renderer, new RegExp(viseme, 'i'));
+  }
+  for (const cue of ['TH', 'DD', 'KK', 'CH', 'SS', 'NN', 'RR']) assert.match(avatarTypes, new RegExp(`'${cue}'`));
+});
+
+test('character parameter file requests a rigged professional avatar with facial speech shapes', () => {
+  assert.equal(character.kind, 'ara-character');
+  assert.equal(character.preset, 'The Power Lawyer');
+  assert.equal(character.params.rig, 'full');
+  assert.equal(character.params.faceBones, true);
+  assert.equal(character.params.faceShapes, true);
+  assert.equal(character.params.speechShapes, true);
+  assert.equal(character.params.animations, true);
+  assert.equal(character.params.outfit, 'female_elegantsuit01');
+});
 });
