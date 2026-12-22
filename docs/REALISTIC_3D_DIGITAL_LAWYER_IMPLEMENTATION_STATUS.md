@@ -12,7 +12,7 @@
 - A same-origin model URL resolver prevents remote avatar fetching.
 - A local-first character source file is versioned at `assets/avatar/lawsense-guide.json`.
 - GitHub Actions generates a GLB with Ara 3D Gen CLI `0.30.0`; it includes its original licence and source parameters.
-- The first export successfully produced a 7.15 MB, 54,282-triangle GLB with one rigged skin, 34 facial morph targets and Idle, Talk, Talk with gestures and Look around clips.
+- The committed GLB measures 7.55 MB (7.20 MiB) and 54,388 triangles. It contains one rigged skin with 164 joints, 34 facial morph targets, all 14 speech visemes, and Idle, Talk, Talk with gestures and Look around clips.
 - The first avatar-model validation passed, including all 14 speech visemes and the separate licence file.
 - The renderer maps the complete Oculus/Meta viseme target set, supports expression/blink morphs, animation clip switching, gaze, a jaw fallback and WebGL/model-load fallback.
 - Focused tests and the CI workflow cover the adapter, local model URL and speech morph contract.
