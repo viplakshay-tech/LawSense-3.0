@@ -6,6 +6,7 @@ import { DEFAULT_AVATAR_MODEL_URL, resolveAvatarModelUrl } from '../../component
 const surface = await readFile(new URL('../../components/guide-presence/avatar/AvatarSurface.tsx', import.meta.url), 'utf8');
 const guidePresence = await readFile(new URL('../../components/guide-presence/GuidePresence.tsx', import.meta.url), 'utf8');
 const renderer = await readFile(new URL('../../components/guide-presence/avatar/Realistic3DAvatarRenderer.jsx', import.meta.url), 'utf8');
+const rendererLoader = await readFile(new URL('../../components/guide-presence/avatar/Realistic3DAvatarRendererLoader.tsx', import.meta.url), 'utf8');
 
 test('avatar model defaults to the local public model path', () => {
   assert.equal(DEFAULT_AVATAR_MODEL_URL, '/models/lawsense-guide.glb');
@@ -38,4 +39,6 @@ test('3D runtime is client-only and falls back to the illustrated Guide', () => 
   assert.match(renderer, /three\/addons\/loaders\/GLTFLoader\.js/);
   assert.match(renderer, /IllustratedAvatarRenderer/);
   assert.match(renderer, /webglcontextlost/);
+  assert.match(rendererLoader, /lazy\(\(\) => import\('\.\/Realistic3DAvatarRenderer'\)\)/);
+  assert.match(rendererLoader, /Suspense fallback/);
 });
