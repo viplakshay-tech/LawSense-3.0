@@ -53,6 +53,8 @@ export interface GuidePresenceProps {
   visual?: ReactNode;
   /** Optional renderer adapter. The illustrated Guide is used when none is supplied. */
   avatarAdapter?: AvatarAdapter;
+  /** Optional same-origin GLB override for internal visual QA only. */
+  modelUrl?: string;
   /** Explicit speech lifecycle. SPEAKING is inferred from `state` when omitted. */
   speechState?: AvatarSpeechState;
   /** External audio-timeline input; the presentation does not estimate phonemes. */

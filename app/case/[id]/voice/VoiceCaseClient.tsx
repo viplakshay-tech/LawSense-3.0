@@ -12,6 +12,7 @@ import VoiceCapture, { type RecognitionLanguage, type VoiceCaptureEvent } from '
 import VoiceOutput from '@/components/voice/VoiceOutput';
 import GuideConversation from '@/components/voice/GuideConversation';
 import type { GuideConversationPresentation } from '@/components/voice/conversation';
+import type { AvatarSpeechTiming } from '@/components/guide-presence/avatar/types';
 import {
   addVoiceStatement,
   previewVoiceTranscript,
@@ -65,6 +66,7 @@ export default function VoiceCaseClient({ id }: { id: string }) {
   const [pendingCommit, setPendingCommit] = useState<PendingCommit | null>(null);
   const [conversationPresentation, setConversationPresentation] = useState<GuideConversationPresentation | null>(null);
   const [voiceCallActive, setVoiceCallActive] = useState(false);
+  const [speechTiming, setSpeechTiming] = useState<AvatarSpeechTiming | null>(null);
   const transcriptRef = useRef('');
   const transcriptIncludesVoiceRef = useRef(false);
   const activeCapture = useRef<{ captureId: string; provider: 'browser' | 'server'; language: VoiceLanguage } | null>(null);
@@ -382,6 +384,7 @@ export default function VoiceCaseClient({ id }: { id: string }) {
                 <GuidePresence
                   state={callPresenceState}
                   speechState={callSpeechState}
+                  speechTiming={speechTiming ?? undefined}
                   detail={callDetail}
                   size="hero"
                   className={"ls-guide-call__callPresence"}
@@ -402,6 +405,7 @@ export default function VoiceCaseClient({ id }: { id: string }) {
                 onStateChange={setConversationPresentation}
                 onRuntimeEvent={emitVoiceEvent}
                 onActiveChange={setVoiceCallActive}
+                onSpeechTimingChange={setSpeechTiming}
               />
 
               <p className={"ls-guide-call__microphoneNote"}>
@@ -581,6 +585,7 @@ export default function VoiceCaseClient({ id }: { id: string }) {
               language={guideResponse.language}
               responseId={guideResponse.id}
               onEvent={emitVoiceEvent}
+              onSpeechTimingChange={setSpeechTiming}
             />
           )}
             </section>

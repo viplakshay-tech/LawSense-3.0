@@ -63,7 +63,7 @@ function RoomHeader({ id, title }: { id: string; title?: string }) {
         <span className={"ls-guide-room__brandMark"} aria-hidden="true"><BookOpenCheck /></span>
         <div className={"ls-guide-room__brandCopy"}>
           <p className={"ls-guide-room__eyebrow"}>LawSense 3.0</p>
-          <h1 className={"ls-guide-room__title"}>Legal guide</h1>
+          <h1 className={"ls-guide-room__title"} data-route-heading="guide">Legal guide</h1>
           <p className={"ls-guide-room__caseTitle"}>{title?.trim() || `Case ${id}`}</p>
         </div>
       </div>
@@ -282,6 +282,7 @@ export default function GuidePage({ id }: { id: string }) {
     presentation,
     contextualMessage,
     messages,
+    speechTiming,
     actionRunning,
     runAction,
     interruptSpeech,
@@ -380,6 +381,7 @@ export default function GuidePage({ id }: { id: string }) {
                   size="hero"
                   accessibleLabel={`Guide state: ${presenceLabel}`}
                   speechState={snapshot.speechState}
+                  speechTiming={speechTiming ?? undefined}
                 />
               </div>
 

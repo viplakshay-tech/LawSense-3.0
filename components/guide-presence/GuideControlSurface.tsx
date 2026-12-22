@@ -306,7 +306,7 @@ export function GuideConversationPanel({
 export function GuideControlSurface() {
   const pathname = usePathname();
   const router = useRouter();
-  const { snapshot, presentation: model, contextualMessage, messages, actionRunning, runAction, interruptSpeech, dismissError } = useGuideRuntime();
+  const { snapshot, presentation: model, contextualMessage, messages, speechTiming, actionRunning, runAction, interruptSpeech, dismissError } = useGuideRuntime();
   const [expanded, setExpanded] = useState(false);
   const expandedRef = useRef(expanded);
   const toggleRef = useRef<HTMLButtonElement>(null);
@@ -325,24 +325,47 @@ export function GuideControlSurface() {
     expandedRef.current = false;
     setExpanded(false);
     if (!restoreFocus) return;
-    let secondFrame = 0;
-    const frame = window.requestAnimationFrame(() => {
-      // Next.js may publish the pathname before the destination page has
-      // replaced its outgoing main content. Wait one additional paint so
-      // focus lands on the destination heading rather than stale content.
-      secondFrame = window.requestAnimationFrame(() => {
-        const heading = document.querySelector<HTMLElement>('main h1, main h2');
-        if (heading) {
-          if (!heading.hasAttribute('tabindex')) heading.tabIndex = -1;
-          heading.focus({ preventScroll: true });
-          return;
-        }
-        toggleRef.current?.focus({ preventScroll: true });
-      });
+
+    // Some case pages briefly retain the outgoing route while their client
+    // component loads. Focus a destination-specific heading instead of the
+    // first heading that happens to remain under <main>.
+    const destinationSelector = pathname.endsWith('/guide')
+      ? 'main [data-route-heading="guide"]'
+      : 'main [data-route-heading], main h1, main h2';
+
+    let observer: MutationObserver | null = null;
+    let frame = 0;
+    let timeout = 0;
+    let completed = false;
+
+    const focusDestinationHeading = () => {
+      if (completed) return;
+      const heading = document.querySelector<HTMLElement>(destinationSelector);
+      if (!heading || !heading.textContent?.trim()) return;
+
+      completed = true;
+      observer?.disconnect();
+      if (timeout) window.clearTimeout(timeout);
+      if (!heading.hasAttribute('tabindex')) heading.tabIndex = -1;
+      heading.focus({ preventScroll: true });
+    };
+
+    observer = new MutationObserver(() => {
+      if (frame) window.cancelAnimationFrame(frame);
+      frame = window.requestAnimationFrame(focusDestinationHeading);
     });
+    observer.observe(document.body, { childList: true, subtree: true, characterData: true });
+
+    frame = window.requestAnimationFrame(focusDestinationHeading);
+    timeout = window.setTimeout(() => {
+      observer?.disconnect();
+      if (!completed) toggleRef.current?.focus({ preventScroll: true });
+    }, 5000);
+
     return () => {
-      window.cancelAnimationFrame(frame);
-      if (secondFrame) window.cancelAnimationFrame(secondFrame);
+      observer?.disconnect();
+      if (frame) window.cancelAnimationFrame(frame);
+      if (timeout) window.clearTimeout(timeout);
     };
   }, [pathname]);
   const primaryAction = model.nextAction
@@ -461,6 +484,7 @@ export function GuideControlSurface() {
               <GuidePresence
                 state={presenceState}
                 speechState={snapshot.speechState}
+                speechTiming={speechTiming ?? undefined}
                 size="compact"
                 detail={contextualMessage.text}
                 accessibleLabel={`Guide state: ${stateText}`}

@@ -9,9 +9,12 @@
     "lint": "eslint",
     "test:api": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --experimental-strip-types --test tests/api/legal-knowledge.test.mjs",
     "test:resources": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --experimental-strip-types --test tests/resources/official-resources.test.mjs",
-    "test:guide": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --experimental-strip-types --test tests/guide/voice-presentation.test.mjs",
+    "test:guide": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --experimental-strip-types --test tests/guide/voice-presentation.test.mjs tests/guide/audio-viseme-sync.test.mjs",
     "test:advisory": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --experimental-strip-types --test tests/case-shell/legal-advisory-refresh.test.mjs",
-    "test:session-restoration": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --experimental-strip-types --test tests/session-case-restoration.test.mjs"
+    "test:session-restoration": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --experimental-strip-types --test tests/session-case-restoration.test.mjs",
+    "test:avatar-selection": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --experimental-strip-types --test tests/guide/avatar-adapter-selection.test.mjs",
+    "test:avatar": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --experimental-strip-types --test tests/guide/avatar-adapter-selection.test.mjs tests/guide/avatar-model-config.test.mjs tests/guide/avatar-camera-framing.test.mjs tests/guide/avatar-animation-selection.test.mjs tests/guide/rocketbox-avatar.test.mjs",
+    "validate:avatar-model": "node scripts/validate-avatar-model.mjs && node scripts/validate-avatar-model.mjs lawsense-guide-rocketbox-sophia.glb"
   },
   "dependencies": {
     "@capacitor/android": "^8.5.3",
@@ -22,7 +25,8 @@
     "next": "16.4.0",
     "react": "19.3.0",
     "react-dom": "19.3.0",
-    "tailwind-merge": "^3.7.0"
+    "tailwind-merge": "^3.7.0",
+    "three": "0.187.0"
   },
   "devDependencies": {
     "@capacitor/cli": "^8.5.3",

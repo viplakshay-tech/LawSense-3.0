@@ -1,13 +1,7 @@
-import { expect, test, type Page, type Route } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
+import { fulfillIsolatedApiRoute } from '../isolated-api-route';
 
 const initialStatement = 'My employer has not paid the agreed salary for two months.';
-
-async function fetchFromIsolatedApi(route: Route) {
-  const target = new URL(route.request().url());
-  target.port = '8001';
-  target.pathname = target.pathname.replace(/^\/api(?=\/|$)/, '');
-  return route.fetch({ url: target.toString() });
-}
 
 async function enterCase(page: Page): Promise<string> {
   await page.goto('/');
@@ -35,8 +29,7 @@ test('Guide voice input is turn-based, editable, and explicitly confirmed before
       });
       return;
     }
-    const response = await fetchFromIsolatedApi(route);
-    await route.fulfill({ response });
+    await fulfillIsolatedApiRoute(route);
   });
   await page.addInitScript(() => {
     let recognitionCount = 0;
@@ -142,8 +135,7 @@ test('the Guide presents an unavailable-model response and keeps typed text unco
       });
       return;
     }
-    const response = await fetchFromIsolatedApi(route);
-    await route.fulfill({ response });
+    await fulfillIsolatedApiRoute(route);
   });
 
   const caseId = await enterCase(page);
@@ -176,8 +168,7 @@ test('Guide text remains available when the browser has no speech output service
       });
       return;
     }
-    const response = await fetchFromIsolatedApi(route);
-    await route.fulfill({ response });
+    await fulfillIsolatedApiRoute(route);
   });
 
   const caseId = await enterCase(page);

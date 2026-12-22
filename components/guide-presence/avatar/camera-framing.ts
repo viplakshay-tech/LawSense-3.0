@@ -1,0 +1,77 @@
+export interface AvatarCameraFramingInput {
+  aspect: number;
+  verticalFovDegrees: number;
+  objectWidth: number;
+  objectHeight: number;
+  objectDepth?: number;
+  margin?: number;
+}
+
+/**
+ * Return the camera distance needed to fit the model's bounding box in a
+ * perspective camera. The depth allowance keeps the nearest surface inside
+ * the framing plane after the horizontal/vertical fit has been calculated.
+ */
+export function calculateAvatarCameraDistance({
+  aspect,
+  verticalFovDegrees,
+  objectWidth,
+  objectHeight,
+  objectDepth = 0,
+  margin = 1.08,
+}: AvatarCameraFramingInput): number {
+  const values = [aspect, verticalFovDegrees, objectWidth, objectHeight, objectDepth, margin];
+  if (!values.every(Number.isFinite)
+    || aspect <= 0
+    || verticalFovDegrees <= 0
+    || verticalFovDegrees >= 179
+    || objectWidth <= 0
+    || objectHeight <= 0
+    || objectDepth < 0
+    || margin < 1) {
+    throw new RangeError('Avatar camera framing requires positive finite dimensions, aspect ratio and field of view.');
+  }
+
+  const verticalHalfFov = verticalFovDegrees * Math.PI / 360;
+  const horizontalHalfFov = Math.atan(Math.tan(verticalHalfFov) * aspect);
+  const verticalDistance = (objectHeight / 2) / Math.tan(verticalHalfFov);
+  const horizontalDistance = (objectWidth / 2) / Math.tan(horizontalHalfFov);
+
+  return Math.max(verticalDistance, horizontalDistance) * margin + objectDepth / 2;
+}
+
+export interface AvatarCameraFramingPreset {
+  /** Vertical world-space span shown by the consultation portrait. */
+  objectHeight: number;
+  /** World-space Y coordinate at the center of the portrait frame. */
+  targetY: number;
+  /** Horizontal coverage as a fraction of the full model width. */
+  objectWidthScale: number;
+  margin: number;
+}
+
+const AVATAR_CAMERA_PRESETS: Record<'compact' | 'regular' | 'hero', AvatarCameraFramingPreset> = {
+  // Compact presence remains a clear face-and-shoulders crop at small sizes.
+  compact: { objectHeight: 0.54, targetY: 0.66, objectWidthScale: 0.82, margin: 1.1 },
+  // Regular presence gives the face more visual weight without clipping the shoulders.
+  regular: { objectHeight: 0.68, targetY: 0.64, objectWidthScale: 0.76, margin: 1.1 },
+  // Hero is a confident consultation portrait: face, shoulders and upper torso.
+  hero: { objectHeight: 0.74, targetY: 0.6, objectWidthScale: 0.74, margin: 1.08 },
+};
+
+/** Consultation framing presets, measured against the normalized 2.25 m rig. */
+export function getAvatarCameraFramingPreset(
+  size: 'compact' | 'regular' | 'hero' = 'regular',
+  gestureHint: 'none' | 'gentle-nod' | 'open-palm' | 'review-document' | 'settle' = 'none',
+): AvatarCameraFramingPreset {
+  const preset = AVATAR_CAMERA_PRESETS[size];
+  if (gestureHint !== 'open-palm') return preset;
+
+  // An explanatory open-palm gesture needs room for the hands; expand only for that authored cue.
+  return {
+    ...preset,
+    objectHeight: Math.max(preset.objectHeight, 1.08),
+    targetY: Math.max(0.5, preset.targetY - 0.06),
+    objectWidthScale: 1,
+  };
+}

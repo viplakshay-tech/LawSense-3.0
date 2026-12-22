@@ -5,8 +5,11 @@ import { validateGuideActionCommand } from '../../components/guide-actions/valid
 import { createGuideActionBridge } from '../../components/guide-actions/bridge.ts';
 import { beginGuideTurn, clearGuideSession, finishGuideTurn, getGuideSessionSnapshot, invalidateGuideTurn, isGuideTurnCurrent } from '../../lib/guide-session.ts';
 import { guideVoiceSnapshotForEvent } from '../../components/guide-runtime/voice-adapter/visual-state.ts';
+import { estimateMouthOpenFromSamples } from '../../components/voice/audio-amplitude.ts';
 import {
   createGuideConversationResponse,
+  createApproximateWordVisemeTiming,
+  resolveGuideSpeechLanguage,
   guideConversationPresentation,
   selectGuideSpeechVoice,
   resolveGuideActionProposal,
@@ -29,6 +32,9 @@ const persistentLegalAdvisorySource = await readFile(new URL('../../components/c
 const guideSessionSource = await readFile(new URL('../../lib/guide-session.ts', import.meta.url), 'utf8');
 const guideApiSource = await readFile(new URL('../../lib/api.ts', import.meta.url), 'utf8');
 const voiceConversationSource = await readFile(new URL('../../components/voice/GuideConversation.tsx', import.meta.url), 'utf8');
+const voiceOutputSource = await readFile(new URL('../../components/voice/VoiceOutput.tsx', import.meta.url), 'utf8');
+const avatarRendererSource = await readFile(new URL('../../components/guide-presence/avatar/Realistic3DAvatarRenderer.jsx', import.meta.url), 'utf8');
+const voiceCaseClientSource = await readFile(new URL('../../app/case/[id]/voice/VoiceCaseClient.tsx', import.meta.url), 'utf8');
 const guideControlSurfaceSource = await readFile(new URL('../../components/guide-presence/GuideControlSurface.tsx', import.meta.url), 'utf8');
 const persistentLegalAdvisory = await readFile(new URL('../../components/case-shell/PersistentLegalAdvisory.tsx', import.meta.url), 'utf8');
 const guideModelStatusBanner = await readFile(new URL('../../components/guide-presence/GuideModelStatusBanner.tsx', import.meta.url), 'utf8');
@@ -94,6 +100,48 @@ test('speech output prefers an available feminine language voice and falls back 
   assert.equal(selectGuideSpeechVoice(availableVoices, 'English'), availableVoices[2]);
   assert.equal(selectGuideSpeechVoice([{ name: 'System default', lang: 'hi-IN', default: true }], 'Hindi')?.name, 'System default');
   assert.equal(selectGuideSpeechVoice([{ name: 'English voice', lang: 'en-IN', default: true }], 'Hindi'), undefined);
+});
+
+test('the main Guide speech adapter follows the case-scoped English, Hindi and Hinglish preference', () => {
+  assert.deepEqual(resolveGuideSpeechLanguage('english'), { locale: 'en-IN', voiceLanguage: 'English' });
+  assert.deepEqual(resolveGuideSpeechLanguage('hindi'), { locale: 'hi-IN', voiceLanguage: 'Hindi' });
+  assert.deepEqual(resolveGuideSpeechLanguage('hinglish'), { locale: 'hi-IN', voiceLanguage: 'Hinglish' });
+  assert.match(guideRuntimeProvider, /getGuideSessionSnapshot\(caseId\)\.language/);
+  assert.match(guideRuntimeProvider, /utterance\.lang = speechSettings\.locale/);
+  assert.match(guideRuntimeProvider, /selectGuideSpeechVoice\(/);
+});
+
+test('separate response playback shares the Guide language locale and voice-selection policy', () => {
+  assert.match(voiceOutputSource, /resolveGuideSpeechLanguage\(apiLanguage\(language\)\)/);
+  assert.match(voiceOutputSource, /nextUtterance\.lang = speechSettings\.locale/);
+  assert.match(voiceOutputSource, /selectGuideSpeechVoice\(voices, speechSettings\.voiceLanguage\)/);
+  assert.match(voiceOutputSource, /nextUtterance\.pitch = 1\.02/);
+});
+
+test('local generated audio uses an analyser envelope with the jaw fallback instead of fake visemes', () => {
+  assert.match(voiceOutputSource, /createMediaElementSource\(player\)/);
+  assert.match(voiceOutputSource, /createAnalyser\(\)/);
+  assert.match(voiceOutputSource, /getByteTimeDomainData/);
+  assert.match(voiceOutputSource, /mouthOpen: estimateMouthOpenFromSamples/);
+  assert.match(voiceOutputSource, /analyser\.connect\(context\.destination\)/);
+  assert.match(voiceOutputSource, /source\.connect\(context\.destination\)/);
+  assert.match(avatarRendererSource, /amplitudeMouthOpen/);
+  assert.match(avatarRendererSource, /amplitudeMouthOpen \?\? \(0\.045/);
+  assert.match(voiceOutputSource, /const amplitudeContext = prepareAmplitudeAudio\(\)/);
+  assert.ok(voiceOutputSource.includes("closeAmplitudeAudio();\n    if (audio.current)"));
+  assert.ok(voiceOutputSource.includes("void context.close().catch"));
+  assert.ok(voiceOutputSource.includes("graph.source.disconnect()"));
+  assert.ok(voiceOutputSource.includes("graph.analyser.disconnect()"));
+  assert.ok(voiceOutputSource.includes("player.onpause = () => {\n          if (operation.current !== operationId || audio.current !== player || player.ended) return;\n          setState('paused');\n          stopAmplitudeFrame();"));
+});
+
+test('response playback forwards browser word-boundary visemes into the live consultation avatar', () => {
+  assert.ok(voiceOutputSource.includes("onSpeechTimingChange?: (timing: AvatarSpeechTiming | null) => void"));
+  assert.match(voiceOutputSource, /nextUtterance\.onboundary = \(event: SpeechSynthesisEvent\)/);
+  assert.match(voiceOutputSource, /createApproximateWordVisemeTiming\(/);
+  assert.match(voiceOutputSource, /onSpeechTimingChangeRef\.current\?\.\(timing\)/);
+  assert.match(voiceCaseClientSource, /onSpeechTimingChange=\{setSpeechTiming\}/);
+  assert.match(voiceCaseClientSource, /speechTiming=\{speechTiming \?\? undefined\}/);
 });
 
 test('spoken follow-ups repeat the received words and existing open question without legal claims', () => {
@@ -342,4 +390,63 @@ test('Guide surfaces local model readiness without a cloud fallback', () => {
   assert.match(guideModelStatusBanner, /Guide chat does not fall back to a cloud model/);
   assert.match(guideControlSurfaceSource, /<GuideModelStatusBanner \/>/);
   assert.match(voiceConversationSource, /<GuideModelStatusBanner \/>/);
+});
+
+
+test('shared Guide speech timing drives the persistent and workspace avatar renderers', () => {
+  assert.match(guideRuntimeProvider, /createApproximateWordVisemeTiming/);
+  assert.match(guideRuntimeProvider, /utterance\.onboundary/);
+  assert.match(guideRuntimeProvider, /setSpeechTiming\(null\)/);
+  assert.match(guideControlSurfaceSource, /speechTiming=\{speechTiming \?\? undefined\}/);
+  assert.match(guideWorkspaceSource, /speechTiming=\{speechTiming \?\? undefined\}/);
+});
+
+test('local audio amplitude produces bounded jaw opening without inventing phoneme cues', () => {
+  const silence = new Uint8Array(128).fill(128);
+  const quiet = Uint8Array.from({ length: 128 }, (_, index) =>
+    Math.round(128 + Math.sin(index * Math.PI * 2 / 16) * 2),
+  );
+  const moderate = Uint8Array.from({ length: 128 }, (_, index) =>
+    Math.round(128 + Math.sin(index * Math.PI * 2 / 16) * 22),
+  );
+  const loud = Uint8Array.from({ length: 128 }, (_, index) =>
+    Math.round(128 + Math.sin(index * Math.PI * 2 / 16) * 55),
+  );
+
+  assert.equal(estimateMouthOpenFromSamples(new Uint8Array()), 0);
+  assert.equal(estimateMouthOpenFromSamples(silence), 0);
+  assert.equal(estimateMouthOpenFromSamples(quiet), 0);
+  const moderateOpening = estimateMouthOpenFromSamples(moderate);
+  const loudOpening = estimateMouthOpenFromSamples(loud);
+  assert.ok(moderateOpening > 0);
+  assert.ok(loudOpening > moderateOpening);
+  assert.ok(loudOpening <= 0.78);
+  assert.ok(estimateMouthOpenFromSamples([128, Number.NaN, 128]) >= 0);
+});
+
+test('browser speech word boundaries produce bounded, monotonic approximate viseme cues', () => {
+  const timing = createApproximateWordVisemeTiming('mom legal', 0, 520, 10000);
+  assert.ok(timing);
+  assert.equal(timing.currentTimeMs, 520);
+  assert.equal(timing.updatedAtMs, 10000);
+  assert.deepEqual(timing.cues.map((cue) => cue.viseme), ['M', 'O', 'M']);
+  assert.ok(timing.cues.every((cue) => cue.durationMs >= 55 && cue.durationMs <= 122));
+  assert.ok(timing.cues[1].startMs > timing.cues[0].startMs);
+});
+
+test('approximate word visemes recognize common English digraphs and Hindi text', () => {
+  const english = createApproximateWordVisemeTiming('the', 0, 0, 100);
+  assert.deepEqual(english?.cues.map((cue) => cue.viseme), ['TH', 'E']);
+
+  const hindi = createApproximateWordVisemeTiming('नमस्ते', 0, 100, 200);
+  assert.ok(hindi);
+  assert.ok(hindi.cues.some((cue) => cue.viseme === 'NN'));
+  assert.ok(hindi.cues.some((cue) => cue.viseme === 'M'));
+  assert.ok(hindi.cues.some((cue) => cue.viseme === 'E'));
+});
+
+test('word-boundary cues reject invalid offsets and whitespace boundaries', () => {
+  assert.equal(createApproximateWordVisemeTiming('hello', -1, 0, 1), null);
+  assert.equal(createApproximateWordVisemeTiming('hello', 99, 0, 1), null);
+  assert.equal(createApproximateWordVisemeTiming('hello world', 5, 0, 1), null);
 });

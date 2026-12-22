@@ -3,7 +3,7 @@ import type { CanonicalGuidePresenceState } from '../types';
 
 export type AvatarSpeechState = 'idle' | 'speaking' | 'paused' | 'interrupted';
 
-export type AvatarViseme = 'sil' | 'rest' | 'A' | 'E' | 'I' | 'O' | 'U' | 'M' | 'FV' | 'L';
+export type AvatarViseme = 'sil' | 'rest' | 'A' | 'E' | 'I' | 'O' | 'U' | 'M' | 'FV' | 'L' | 'TH' | 'DD' | 'KK' | 'CH' | 'SS' | 'NN' | 'RR';
 
 export interface AvatarVisemeCue {
   /** Offset from the beginning of the current utterance. */
@@ -15,10 +15,19 @@ export interface AvatarVisemeCue {
   phoneme?: string;
 }
 
-/** A caller-owned speech clock and its aligned phoneme/viseme cues. */
+/**
+ * Caller-owned speech clock. Cues may be word-boundary approximations or
+ * aligned phoneme/viseme data; mouthOpen is a separate amplitude-only signal.
+ */
 export interface AvatarSpeechTiming {
   currentTimeMs: number;
+  /** performance.now() timestamp used to advance the cue clock between React updates. */
+  updatedAtMs?: number;
   cues: readonly AvatarVisemeCue[];
+  /** Normalized audio-envelope jaw opening (0..1); never a phoneme/viseme label. */
+  mouthOpen?: number;
+  /** On-device model-inferred, coarticulated mouth-shape weights for the current playback time. */
+  visemeWeights?: Readonly<Partial<Record<AvatarViseme, number>>>;
 }
 
 export type AvatarEmotion =
@@ -79,6 +88,8 @@ export type AvatarGestureHint = 'none' | 'gentle-nod' | 'open-palm' | 'review-do
 export interface AvatarSurfaceProps {
   visualState: CanonicalGuidePresenceState;
   size?: 'compact' | 'regular' | 'hero';
+  /** Optional same-origin GLB override for internal visual comparison only. */
+  modelUrl?: string;
   speechState: AvatarSpeechState;
   speechTiming?: AvatarSpeechTiming;
   expression: GuideExpression;
