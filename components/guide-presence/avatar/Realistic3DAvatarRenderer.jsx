@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { IllustratedAvatarRenderer } from './IllustratedAvatarRenderer';
 import { resolveAvatarModelUrl } from './model-config';
+import { calculateAvatarCameraDistance } from './camera-framing';
 import './Realistic3DAvatarRenderer.css';
 
 const GAZE = {
@@ -209,6 +210,31 @@ export default function Realistic3DAvatarRenderer(props) {
       );
       scene.add(root);
 
+      const updateCameraFraming = () => {
+        if (disposed) return;
+        const rect = mount.getBoundingClientRect();
+        const nextWidth = Math.max(1, Math.floor(rect.width));
+        const nextHeight = Math.max(1, Math.floor(rect.height));
+        camera.aspect = nextWidth / nextHeight;
+
+        const distance = calculateAvatarCameraDistance({
+          aspect: camera.aspect,
+          verticalFovDegrees: camera.fov,
+          objectWidth: modelSize.x * scale,
+          objectHeight: modelSize.y * scale,
+          objectDepth: modelSize.z * scale,
+          margin: 1.08,
+        });
+
+        camera.position.set(0, 0.02, distance);
+        camera.lookAt(0, 0.02, 0);
+        camera.near = Math.max(0.01, distance * 0.02);
+        camera.far = Math.max(20, distance + modelSize.y * scale + modelSize.z * scale + 5);
+        camera.updateProjectionMatrix();
+      };
+
+      updateCameraFraming();
+
       root.traverse((node) => {
         if (node.isBone) {
           const name = node.name.toLowerCase();
@@ -244,8 +270,7 @@ export default function Realistic3DAvatarRenderer(props) {
         const rect = mount.getBoundingClientRect();
         const nextWidth = Math.max(1, Math.floor(rect.width));
         const nextHeight = Math.max(1, Math.floor(rect.height));
-        camera.aspect = nextWidth / nextHeight;
-        camera.updateProjectionMatrix();
+        updateCameraFraming();
         renderer.setSize(nextWidth, nextHeight, false);
         renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
       };
