@@ -19,8 +19,8 @@ export interface AvatarAdapterSelectionResult {
 
 /**
  * Resolve a requested renderer without making the 3D engine a hard dependency.
- * The caller supplies the existing illustrated renderer as the fallback until
- * a licensed, tested realistic 3D adapter is available.
+ * The illustrated adapter remains the fallback for compact surfaces and when
+ * a compatible realistic 3D adapter is unavailable.
  */
 export function selectAvatarAdapter({
   mode,
