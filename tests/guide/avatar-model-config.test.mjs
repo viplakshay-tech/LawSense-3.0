@@ -66,6 +66,15 @@ test('3D runtime is client-only and falls back to the illustrated Guide', () => 
   for (const cue of ['TH', 'DD', 'KK', 'CH', 'SS', 'NN', 'RR']) assert.match(avatarTypes, new RegExp(`'${cue}'`));
 });
 
+test('3D portrait uses a neutral three-light studio rig without an environment-map cost', () => {
+  assert.match(renderer, /new THREE\.HemisphereLight\(0xf7f5f0, 0x514a43, 1\.4\)/);
+  assert.match(renderer, /new THREE\.DirectionalLight\(0xfff4ea, 2\.0\)/);
+  assert.match(renderer, /new THREE\.DirectionalLight\(0xdfe6ef, 0\.65\)/);
+  assert.match(renderer, /new THREE\.DirectionalLight\(0xfff8f1, 0\.72\)/);
+  assert.match(renderer, /renderer\.toneMappingExposure = 1\.0/);
+  assert.doesNotMatch(renderer, /PMREMGenerator|RoomEnvironment/);
+});
+
 test('character parameter file requests a rigged professional avatar with facial speech shapes', () => {
   assert.equal(character.kind, 'ara-character');
   assert.equal(character.preset, 'The Power Lawyer');

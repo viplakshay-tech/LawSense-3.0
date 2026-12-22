@@ -158,17 +158,19 @@ export default function Realistic3DAvatarRenderer(props) {
       camera.position.set(0, 0.2, 3);
       camera.lookAt(0, 0.2, 0);
 
-      scene.add(new THREE.HemisphereLight(0xf0f4ff, 0x34303a, 1.35));
+      // Neutral softbox-style studio lighting keeps skin/fabric color grounded
+      // without an environment map or extra render pass on lower-power devices.
+      scene.add(new THREE.HemisphereLight(0xf7f5f0, 0x514a43, 1.4));
 
-      const keyLight = new THREE.DirectionalLight(0xffe8d9, 2.1);
-      keyLight.position.set(-2.5, 4, 4);
+      const keyLight = new THREE.DirectionalLight(0xfff4ea, 2.0);
+      keyLight.position.set(-2.4, 3.8, 4.5);
       scene.add(keyLight);
 
-      const fillLight = new THREE.DirectionalLight(0xc2d8ff, 0.85);
-      fillLight.position.set(3, 2, 2);
+      const fillLight = new THREE.DirectionalLight(0xdfe6ef, 0.65);
+      fillLight.position.set(3, 1.8, 2.4);
       scene.add(fillLight);
 
-      const rimLight = new THREE.DirectionalLight(0xf0c3d1, 1.15);
+      const rimLight = new THREE.DirectionalLight(0xfff8f1, 0.72);
       rimLight.position.set(0, 3, -3);
       scene.add(rimLight);
 
@@ -182,7 +184,7 @@ export default function Realistic3DAvatarRenderer(props) {
       renderer.setSize(width, height, false);
       renderer.outputColorSpace = THREE.SRGBColorSpace;
       renderer.toneMapping = THREE.ACESFilmicToneMapping;
-      renderer.toneMappingExposure = 1.05;
+      renderer.toneMappingExposure = 1.0;
       renderer.domElement.className = 'ls-guide-3d-avatar__canvas';
       renderer.domElement.setAttribute('aria-hidden', 'true');
       contextLostHandler = (event) => {
