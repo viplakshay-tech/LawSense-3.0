@@ -30,7 +30,7 @@ export function GuidePresence({
   const presentation = getGuideStatePresentation(canonicalState);
   const isUrgent = canonicalState === 'IMMEDIATE_DANGER';
   const rootClassName = ["ls-guide-presence__presence", className].filter(Boolean).join(' ');
-  const activeAvatarAdapter = avatarAdapter ?? getConfiguredAvatarAdapter();
+  const activeAvatarAdapter = avatarAdapter ?? getConfiguredAvatarAdapter(size);
   const rendererIsIllustrated = activeAvatarAdapter.kind === 'illustrated';
 
   return (
