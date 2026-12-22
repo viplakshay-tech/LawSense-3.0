@@ -119,12 +119,15 @@ export default function Realistic3DAvatarRenderer(props) {
     let loadedRoot;
     let contextLostHandler;
     let visibilityChangeHandler;
+    let intersectionObserver;
     let pageVisible = typeof document === 'undefined' || document.visibilityState !== 'hidden';
+    let inViewport = true;
 
     const morphMeshes = [];
     const cleanup = () => {
       if (frameId) cancelAnimationFrame(frameId);
       resizeObserver?.disconnect();
+      intersectionObserver?.disconnect();
       if (visibilityChangeHandler) document.removeEventListener('visibilitychange', visibilityChangeHandler);
       mixer?.stopAllAction();
       if (loadedRoot) disposeObject(loadedRoot);
@@ -286,13 +289,13 @@ export default function Realistic3DAvatarRenderer(props) {
       resizeObserver.observe(mount);
 
       const scheduleFrame = () => {
-        if (disposed || !renderer || !pageVisible || frameId) return;
+        if (disposed || !renderer || !pageVisible || !inViewport || frameId) return;
         frameId = requestAnimationFrame(animate);
       };
 
       const animate = (now) => {
         frameId = 0;
-        if (disposed || !renderer || !pageVisible) return;
+        if (disposed || !renderer || !pageVisible || !inViewport) return;
         if (now - lastFrame < 1000 / 30) {
           scheduleFrame();
           return;
@@ -432,6 +435,22 @@ export default function Realistic3DAvatarRenderer(props) {
       // have become visible before this listener could be installed.
       pageVisible = document.visibilityState !== 'hidden';
       document.addEventListener('visibilitychange', visibilityChangeHandler);
+
+      if (typeof IntersectionObserver !== 'undefined') {
+        intersectionObserver = new IntersectionObserver((entries) => {
+          const visibleEntry = entries.find((entry) => entry.target === mount);
+          if (!visibleEntry) return;
+          inViewport = visibleEntry.isIntersecting && visibleEntry.intersectionRatio >= 0.05;
+          if (!inViewport && frameId) {
+            cancelAnimationFrame(frameId);
+            frameId = 0;
+            return;
+          }
+          scheduleFrame();
+        }, { threshold: [0, 0.05] });
+        intersectionObserver.observe(mount);
+      }
+
       scheduleFrame();
     };
 
