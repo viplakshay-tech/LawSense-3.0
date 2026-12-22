@@ -140,7 +140,7 @@ export default function AvatarPreviewClient() {
               language="english"
               responseId="avatar-preview-local-audio"
               onEvent={handlePlaybackEvent}
-              onSpeechTimingChange={setSpeechTiming}
+              onSpeechTimingChange={(timing) => setSpeechTiming(timing ?? undefined)}
             />
             <p
               className="mt-2 text-xs text-slate-500"
