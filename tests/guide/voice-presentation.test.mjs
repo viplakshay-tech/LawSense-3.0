@@ -117,7 +117,7 @@ test('separate response playback shares the Guide language locale and voice-sele
 });
 
 test('response playback forwards browser word-boundary visemes into the live consultation avatar', () => {
-  assert.match(voiceOutputSource, /onSpeechTimingChange\\?: \(timing: AvatarSpeechTiming \| null\) => void/);
+  assert.ok(voiceOutputSource.includes("onSpeechTimingChange?: (timing: AvatarSpeechTiming | null) => void"));
   assert.match(voiceOutputSource, /nextUtterance\.onboundary = \(event: SpeechSynthesisEvent\)/);
   assert.match(voiceOutputSource, /createApproximateWordVisemeTiming\(/);
   assert.match(voiceOutputSource, /onSpeechTimingChangeRef\.current\?\.\(timing\)/);
