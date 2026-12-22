@@ -56,7 +56,7 @@ const AVATAR_CAMERA_PRESETS: Record<'compact' | 'regular' | 'hero', AvatarCamera
   // Regular presence gives the face more visual weight without clipping the shoulders.
   regular: { objectHeight: 0.68, targetY: 0.64, objectWidthScale: 0.76, margin: 1.1 },
   // Hero is a confident consultation portrait: face, shoulders and upper torso.
-  hero: { objectHeight: 0.64, targetY: 0.64, objectWidthScale: 0.74, margin: 1.08 },
+  hero: { objectHeight: 0.74, targetY: 0.6, objectWidthScale: 0.74, margin: 1.08 },
 };
 
 /** Consultation framing presets, measured against the normalized 2.25 m rig. */
