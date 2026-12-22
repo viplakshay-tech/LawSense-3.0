@@ -54,7 +54,6 @@ function desiredClipName(props) {
   const state = props.visualState;
   const speaking = props.speechState === 'speaking' || state === 'SPEAKING';
   if (speaking) {
-    // Ordinary speech stays settled; the broader talk clip is reserved for an authored open-palm cue.
     return props.gestureHint === 'open-palm'
       ? /talk.*gesture|gesture.*talk/i
       : /^talk(?!.*gesture)/i;
@@ -164,24 +163,24 @@ export default function Realistic3DAvatarRenderer(props) {
       const bounds = mount.getBoundingClientRect();
       const width = Math.max(1, Math.floor(bounds.width));
       const height = Math.max(1, Math.floor(bounds.height));
-      const camera = new THREE.PerspectiveCamera(36, width / height, 0.1, 100);
+      const camera = new THREE.PerspectiveCamera(34, width / height, 0.1, 100);
       camera.position.set(0, 0.2, 3);
       camera.lookAt(0, 0.2, 0);
 
-      // Neutral softbox-style studio lighting keeps skin/fabric color grounded
-      // without an environment map or extra render pass on lower-power devices.
-      scene.add(new THREE.HemisphereLight(0xf7f5f0, 0x514a43, 1.4));
+      // A soft, warm key and cool fill give the face dimensionality while
+      // keeping the navy fabric readable on low-power integrated graphics.
+      scene.add(new THREE.HemisphereLight(0xf4f6ff, 0x4a5364, 1.65));
 
-      const keyLight = new THREE.DirectionalLight(0xfff4ea, 2.0);
-      keyLight.position.set(-2.4, 3.8, 4.5);
+      const keyLight = new THREE.DirectionalLight(0xffead9, 2.35);
+      keyLight.position.set(-2.8, 3.6, 4.2);
       scene.add(keyLight);
 
-      const fillLight = new THREE.DirectionalLight(0xdfe6ef, 0.65);
-      fillLight.position.set(3, 1.8, 2.4);
+      const fillLight = new THREE.DirectionalLight(0xd7e8ff, 0.9);
+      fillLight.position.set(3.2, 1.6, 2.8);
       scene.add(fillLight);
 
-      const rimLight = new THREE.DirectionalLight(0xfff8f1, 0.72);
-      rimLight.position.set(0, 3, -3);
+      const rimLight = new THREE.DirectionalLight(0x9fc8df, 0.95);
+      rimLight.position.set(0.5, 2.8, -3.2);
       scene.add(rimLight);
 
       renderer = new THREE.WebGLRenderer({
@@ -194,7 +193,7 @@ export default function Realistic3DAvatarRenderer(props) {
       renderer.setSize(width, height, false);
       renderer.outputColorSpace = THREE.SRGBColorSpace;
       renderer.toneMapping = THREE.ACESFilmicToneMapping;
-      renderer.toneMappingExposure = 1.0;
+      renderer.toneMappingExposure = 1.08;
       renderer.domElement.className = 'ls-guide-3d-avatar__canvas';
       renderer.domElement.setAttribute('aria-hidden', 'true');
       contextLostHandler = (event) => {
@@ -240,10 +239,6 @@ export default function Realistic3DAvatarRenderer(props) {
         const nextWidth = Math.max(1, Math.floor(rect.width));
         const nextHeight = Math.max(1, Math.floor(rect.height));
         camera.aspect = nextWidth / nextHeight;
-
-        // The Guide is a consultation portrait, not a full-body character
-        // viewer. Use a closer crop for compact/regular/hero surfaces while
-        // retaining a model-bounds-based horizontal fit and safe depth margin.
         const framingSize = latestProps.current.size ?? 'regular';
         const framingGesture = latestProps.current.gestureHint ?? 'none';
         const framing = getAvatarCameraFramingPreset(framingSize, framingGesture);
@@ -269,9 +264,7 @@ export default function Realistic3DAvatarRenderer(props) {
       root.traverse((node) => {
         if (node.isBone) {
           const name = node.name.toLowerCase();
-          if (!headBone && /(^|:)head$/i.test(name)) {
-            headBone = node;
-          }
+          if (!headBone && /(^|:)head$/i.test(name)) headBone = node;
           if (!leftEyeBone && /(left.?eye|eye.?l)$/i.test(name)) leftEyeBone = node;
           if (!rightEyeBone && /(right.?eye|eye.?r)$/i.test(name)) rightEyeBone = node;
           if (!jawBone && /(jaw|mandible)/i.test(name)) {
@@ -279,10 +272,7 @@ export default function Realistic3DAvatarRenderer(props) {
             jawBaseX = node.rotation.x;
           }
         }
-
-        if (node.isMesh && node.morphTargetDictionary && node.morphTargetInfluences) {
-          morphMeshes.push(node);
-        }
+        if (node.isMesh && node.morphTargetDictionary && node.morphTargetInfluences) morphMeshes.push(node);
       });
 
       if (gltf.animations?.length) {
@@ -325,7 +315,6 @@ export default function Realistic3DAvatarRenderer(props) {
         const delta = Math.min((now - (lastFrame || now)) / 1000, 0.05);
         lastFrame = now;
         elapsed += delta;
-
         const current = latestProps.current;
         const framingSignature = `${current.size ?? 'regular'}:${current.gestureHint ?? 'none'}`;
         if (framingSignature !== lastFramingSignature) updateCameraFraming();
@@ -347,7 +336,6 @@ export default function Realistic3DAvatarRenderer(props) {
             ? availableAnimations.find((candidate) => /idle|stand/i.test(candidate.name)) ?? availableAnimations[0]
             : chooseAnimationClip(availableAnimations, current);
           let actionChanged = false;
-
           if (nextClip && activeAction?.getClip().name !== nextClip.name) {
             const nextAction = mixer.clipAction(nextClip);
             nextAction.reset().play();
@@ -355,9 +343,6 @@ export default function Realistic3DAvatarRenderer(props) {
             activeAction = nextAction;
             actionChanged = true;
           }
-
-          // Reduced-motion mode holds a neutral idle pose. Speech mouth movement
-          // remains available below so the spoken response is still perceivable.
           if (reducedMotion) {
             if (actionChanged) mixer.update(0);
           } else {
@@ -383,7 +368,6 @@ export default function Realistic3DAvatarRenderer(props) {
           const dictionary = mesh.morphTargetDictionary;
           const influences = mesh.morphTargetInfluences;
           if (!dictionary || !influences) continue;
-
           Object.entries(dictionary).forEach(([name, index]) => {
             let targetWeight = 0;
             if (/blink|eye.?close/i.test(name)) {
@@ -404,7 +388,6 @@ export default function Realistic3DAvatarRenderer(props) {
             } else if (/eyesquint/i.test(name)) {
               targetWeight = current.expression === 'thoughtful' || current.expression === 'concerned' ? 0.06 : 0;
             }
-
             if (patterns?.some((pattern) => pattern.test(name))) {
               targetWeight = Math.max(targetWeight, envelope);
               hasVisemeMorph = true;
@@ -417,7 +400,6 @@ export default function Realistic3DAvatarRenderer(props) {
                 hasVisemeMorph = true;
               }
             }
-
             const currentWeight = Number(influences[index] || 0);
             const smoothing = Math.min(1, delta / 0.065);
             influences[index] = currentWeight + (targetWeight - currentWeight) * smoothing;
@@ -440,7 +422,6 @@ export default function Realistic3DAvatarRenderer(props) {
           headBone.rotation.x += headAppliedX;
           headBone.rotation.y += headAppliedY;
         }
-
         if (leftEyeBone || rightEyeBone) {
           eyeAppliedX = reducedMotion ? 0 : gaze[1] * 0.14;
           eyeAppliedY = reducedMotion ? 0 : gaze[0] * 0.18;
@@ -450,11 +431,9 @@ export default function Realistic3DAvatarRenderer(props) {
             eyeBone.rotation.y += eyeAppliedY;
           }
         }
-
         if (!reducedMotion && !mixer && root) {
           root.position.y = -modelCenter.y * scale + Math.sin(elapsed * 1.45) * 0.008;
         }
-
         renderer.render(scene, camera);
         scheduleFrame();
       };
@@ -468,8 +447,6 @@ export default function Realistic3DAvatarRenderer(props) {
         }
         scheduleFrame();
       };
-      // Re-read visibility after the asynchronous model load. The tab may
-      // have become visible before this listener could be installed.
       pageVisible = document.visibilityState !== 'hidden';
       document.addEventListener('visibilitychange', visibilityChangeHandler);
 
@@ -487,7 +464,6 @@ export default function Realistic3DAvatarRenderer(props) {
         }, { threshold: [0, 0.05] });
         intersectionObserver.observe(mount);
       }
-
       scheduleFrame();
     };
 
@@ -495,7 +471,6 @@ export default function Realistic3DAvatarRenderer(props) {
       if (!disposed) setReadyModelUrl(null);
       cleanup();
     });
-
     return () => {
       disposed = true;
       cleanup();
