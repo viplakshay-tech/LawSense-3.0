@@ -8,10 +8,23 @@
     "name": "LawSense Guide",
     "seed": 71203,
     "ageYears": 34,
-    "hair": "toigo_blunt_bob",
-    "hairTint": "#141010",
+    "eyes": "darkbrown",
+    "eyebrows": "eyebrow010",
+    "eyelashes": "eyelashes02",
+    "hair": "long01",
+    "hairTint": "#201916",
+    "makeup": 0.45,
+    "lipstick": "nude",
+    "eyeMakeup": "soft",
     "outfit": "toigo_female_double-breasted_suit",
+    "outfitTint": "#263B55",
     "carry": "none",
-    "expression": "neutral"
+    "expression": "neutral",
+    "detail": "medium",
+    "rig": "full",
+    "faceBones": true,
+    "faceShapes": true,
+    "speechShapes": true,
+    "animations": true
   }
 }
