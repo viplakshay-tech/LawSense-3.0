@@ -282,6 +282,7 @@ export default function GuidePage({ id }: { id: string }) {
     presentation,
     contextualMessage,
     messages,
+    speechTiming,
     actionRunning,
     runAction,
     interruptSpeech,
@@ -380,6 +381,7 @@ export default function GuidePage({ id }: { id: string }) {
                   size="hero"
                   accessibleLabel={`Guide state: ${presenceLabel}`}
                   speechState={snapshot.speechState}
+                  speechTiming={speechTiming ?? undefined}
                 />
               </div>
 
