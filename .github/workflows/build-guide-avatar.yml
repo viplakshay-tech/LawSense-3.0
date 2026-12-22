@@ -75,6 +75,11 @@ jobs:
           cp "${models[0]}" public/models/lawsense-guide.glb
           cp "${licenses[0]}" public/models/ARA3D_LICENSE.txt
           cp assets/avatar/lawsense-guide.json public/models/params.json
+          mapfile -t previews < <(find avatar-extracted -type f -iname 'preview.png' -print)
+          if [ "${#previews[@]}" -gt 0 ]; then
+            mkdir -p avatar-review
+            cp "${previews[0]}" avatar-review/lawsense-guide-preview.png
+          fi
 
       - name: Validate the exported avatar
         run: npm run validate:avatar-model
@@ -87,7 +92,8 @@ jobs:
             public/models/lawsense-guide.glb
             public/models/ARA3D_LICENSE.txt
             public/models/params.json
-          if-no-files-found: error
+            avatar-review/lawsense-guide-preview.png
+          if-no-files-found: warn
           retention-days: 14
 
       - name: Commit the generated character to the feature branch
