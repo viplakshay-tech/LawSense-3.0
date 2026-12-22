@@ -68,7 +68,7 @@ export function createApproximateWordVisemeTiming(
   if (!Number.isFinite(charIndex) || charIndex < 0 || charIndex >= text.length) return null;
   if (!Number.isFinite(elapsedTimeMs) || elapsedTimeMs < 0 || !Number.isFinite(updatedAtMs)) return null;
 
-  const word = text.slice(charIndex).match(/^[\\p{L}\\p{M}]+/u)?.[0];
+  const word = text.slice(charIndex).match(/^[\p{L}\p{M}]+/u)?.[0];
   if (!word) return null;
 
   const visemes = wordVisemes(word);
