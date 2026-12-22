@@ -51,11 +51,11 @@ export interface AvatarCameraFramingPreset {
 
 const AVATAR_CAMERA_PRESETS: Record<'compact' | 'regular' | 'hero', AvatarCameraFramingPreset> = {
   // Compact presence shows the face and shoulders, not the full character.
-  compact: { objectHeight: 0.62, targetY: 0.82, margin: 1.08 },
-  // Regular presence keeps a tight head-and-shoulders consultation crop.
-  regular: { objectHeight: 1.02, targetY: 0.615, margin: 1.08 },
-  // Hero presence shows the head, shoulders and upper torso/waist.
-  hero: { objectHeight: 1.34, targetY: 0.455, margin: 1.08 },
+  compact: { objectHeight: 0.58, targetY: 0.835, margin: 1.08 },
+  // Regular presence uses a clear head-and-shoulders consultation crop.
+  regular: { objectHeight: 0.78, targetY: 0.735, margin: 1.08 },
+  // Hero presence is a close bust portrait: face, shoulders and upper chest.
+  hero: { objectHeight: 0.9, targetY: 0.675, margin: 1.08 },
 };
 
 /** Consultation framing presets, measured against the normalized 2.25 m rig. */
