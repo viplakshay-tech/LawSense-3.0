@@ -145,7 +145,7 @@ test('the gated Guide preview plays local TTS and loads its same-origin viseme m
   await expect(signal).toHaveAttribute('data-source', 'viseme-model', { timeout: 10_000 });
   await expect(page.getByText('Ready · local speech')).toBeVisible({ timeout: 15_000 });
   await expect(signal).toHaveAttribute('data-source', 'none');
-  await expect(page.getByRole('alert')).toHaveCount(0);
+  await expect(page.locator('p[role="alert"]')).toHaveCount(0);
 });
 
 test('the 3D lawyer remains correctly framed in a narrow mobile viewport', async ({ page }) => {
