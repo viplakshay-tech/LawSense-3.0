@@ -92,7 +92,8 @@ function visemeFor(props) {
 export default function Realistic3DAvatarRenderer(props) {
   const mountRef = useRef(null);
   const latestProps = useRef(props);
-  const [ready, setReady] = useState(false);
+  const [readyModelUrl, setReadyModelUrl] = useState(null);
+  const ready = readyModelUrl === modelUrl;
 
   useEffect(() => {
     latestProps.current = props;
@@ -102,7 +103,6 @@ export default function Realistic3DAvatarRenderer(props) {
   const modelUrl = resolveAvatarModelUrl(props.modelUrl ?? configuredModelUrl);
 
   useEffect(() => {
-    setReady(false);
     const mount = mountRef.current;
     if (!mount || !modelUrl) return undefined;
 
@@ -204,7 +204,7 @@ export default function Realistic3DAvatarRenderer(props) {
           cancelAnimationFrame(frameId);
           frameId = 0;
         }
-        if (!disposed) setReady(false);
+        if (!disposed) setReadyModelUrl(null);
       };
       renderer.domElement.addEventListener('webglcontextlost', contextLostHandler, false);
       mount.appendChild(renderer.domElement);
@@ -294,7 +294,7 @@ export default function Realistic3DAvatarRenderer(props) {
         }
       }
 
-      setReady(true);
+      setReadyModelUrl(modelUrl);
 
       const handleResize = () => {
         if (disposed || !renderer) return;
@@ -492,7 +492,7 @@ export default function Realistic3DAvatarRenderer(props) {
     };
 
     boot().catch(() => {
-      if (!disposed) setReady(false);
+      if (!disposed) setReadyModelUrl(null);
       cleanup();
     });
 
