@@ -1,51 +1,58 @@
-# LawSense realistic 3D Guide — asset requirements
+# LawSense realistic 3D Guide — character asset
 
 ## Runtime contract
 
-The renderer is implemented as a client-only Three.js scene and loads one same-origin glTF 2.0 binary model. The default path is:
+The renderer is a client-only Three.js scene and loads one same-origin glTF 2.0 binary model:
 
 `public/models/lawsense-guide.glb`
 
-Configuration in the local, uncommitted `.env.local` file:
+Local developer configuration in the uncommitted `.env.local`:
 
 ```dotenv
 NEXT_PUBLIC_LAWSENSE_AVATAR_RENDERER=realistic-3d
 NEXT_PUBLIC_LAWSENSE_3D_AVATAR_MODEL_URL=/models/lawsense-guide.glb
 ```
 
-Restart the Next.js development server after changing either public environment variable. The renderer deliberately rejects remote and protocol-relative model URLs so it does not silently send browser requests to a third-party asset host.
+The 3D renderer is opt-in; the default remains the illustrated Guide. A missing model or WebGL failure falls back to the existing illustration. The model is served from the LawSense origin; the browser does not call an external avatar provider.
 
-Until the model is placed in `public/models`, or when WebGL/model loading fails, the existing illustrated Guide remains visible. The default renderer mode remains `illustrated`.
+## Model generator and licensing
 
-## Required model characteristics
+The prototype character is generated locally in CI with [Ara 3D Gen](https://github.com/olatunde85/3d-gen), pinned to CLI version `0.30.0`. The generator is MIT-licensed. Its character assets derive from MakeHuman data released under CC0 1.0; the included CMU motion-capture clips may be used commercially under the CMU data terms, including the acknowledgement in the licence.
 
-The target is a realistic, professional female human character suitable for a calm legal-consultation experience—not a low-poly game NPC, robot, fantasy character, or decorative mascot.
+The generated licence is kept in `public/models/ARA3D_LICENSE.txt`. The exact character input is versioned at `assets/avatar/lawsense-guide.json`, so the character can be regenerated and reviewed. The CI workflow is `.github/workflows/build-guide-avatar.yml`; it caches the generator's local character data and exports the GLB, licence and source parameters.
 
-Recommended asset profile:
+The base uses Ara's Asian female skin/feature assets as an approximate starting point. The generator does not provide a specifically Indian character preset, so the result must not be described as a culturally exact Indian likeness. The visual identity, complexion and other appearance details should be checked against the generated preview on a real browser/device before the model is enabled by default.
 
-- glTF 2.0 GLB, ideally 2–5 MB after optimization.
-- Adult humanoid with believable proportions, PBR skin/hair/clothing materials and a professional, culturally appropriate outfit.
-- A head/neck rig and a jaw bone when available.
-- Optional facial morph targets with recognizable names for blink, smile, frown, jaw-open and visemes (A, E, I, O, U, M, FV, L).
-- Animation clips with stable names such as Idle, Talk, Listen/Look and Thoughtful.
-- No remote texture dependencies; pack textures into the GLB.
-- Clear rights for commercial use, modification and redistribution. Keep the exact license and copyright notices beside the model.
+## Generated prototype profile
 
-The renderer supports both named animation clips and restrained procedural gaze/blink/jaw fallbacks. A model without facial morph targets will not produce phoneme-accurate lip-sync; do not claim that it does.
+- Adult female professional character based on the Ara 3D Gen `The Power Lawyer` preset.
+- 34-year-old setting, dark-brown eyes and tied-back dark hair.
+- Navy professional suit; restrained makeup and neutral default expression.
+- Full 163-bone rig with head/jaw/eye support.
+- Facial blend shapes for expressions and blinking, plus all 14 Oculus/Meta speech visemes.
+- Animation clips: Idle, Talk, Talk with gestures and Look around.
+- Medium detail export. The first CI export measured 54,282 triangles and a 7.15 MB GLB.
 
-## Asset review notes
+The 5 MB target is a mobile optimization guideline, not a strict build failure. The current 7.15 MB prototype is small enough for a first visual test but should be profiled on lower-spec devices before enabling it by default.
 
-A candidate listing, [Female Adult 12 from models.codelove.in](https://models.codelove.in/models/female-adult-12/), advertises a 953 KB GLB, 8,774 triangles, an 80-bone biped rig, five 1024 px PBR textures and ten animation clips under an MIT license. However, the page describes it as low-poly and does not establish facial viseme morph targets. It is therefore a possible renderer smoke-test asset, not the final LawSense lawyer character.
+## Speech animation contract
 
-The exact model must be visually inspected in Blender or a GLB viewer and its downloaded license retained before it is adopted. Do not modify or redistribute a downloaded asset without preserving its license terms.
+The GLB provides the 14 standard speech shapes: `viseme_PP`, `viseme_FF`, `viseme_TH`, `viseme_DD`, `viseme_kk`, `viseme_CH`, `viseme_SS`, `viseme_nn`, `viseme_RR`, and the vowels `viseme_aa`, `viseme_E`, `viseme_I`, `viseme_O`, `viseme_U`.
 
-## Manual verification checklist
+The renderer maps LawSense's typed viseme cues to these exact targets and blends shape changes instead of switching abruptly. When no timed cue is available, it uses a restrained jaw-motion fallback. Do not describe that fallback as phoneme-accurate lip-sync.
 
-1. Put the approved GLB and its license in `public/models/`.
-2. Set the two local environment variables above.
-3. Run `npm ci`, `npm run test:avatar`, `npm run lint` and `npm run build`.
-4. Start the app and open the dedicated Guide/voice workspace.
-5. Test idle, listening, thinking, speaking, interruption and reduced-motion states.
-6. Disable WebGL or temporarily rename the GLB. Confirm that the illustrated Guide appears and text/voice functions remain usable.
-7. Test at desktop and mobile breakpoints, and inspect GPU/memory use on the lower-spec target device.
-8. Confirm that all files remain same-origin and no camera permission is requested.
+## Validation and enabling
+
+Run:
+
+```bash
+npm ci
+npm run test:avatar
+npm run validate:avatar-model
+npm run lint
+npm run build
+```
+
+For local visual testing, set the two environment variables above and open the dedicated Guide/voice workspace. Test idle, listening, thinking, talking, interruption and reduced-motion behavior. Rename the GLB or disable WebGL to confirm the illustrated fallback and all text/voice controls still work.
+
+Do not set `NEXT_PUBLIC_LAWSENSE_AVATAR_RENDERER=realistic-3d` in a public deployment until the browser and mobile performance gates have passed. Camera stays off; microphone remains opt-in; women’s-safety routes and the legal/action permission boundaries remain unchanged.
