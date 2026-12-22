@@ -33,6 +33,8 @@ export default function AvatarPreviewClient() {
   const [state, setState] = useState<GuidePresenceState>('IDLE');
   const [speechTiming, setSpeechTiming] = useState<AvatarSpeechTiming>();
   const [localPlaybackActive, setLocalPlaybackActive] = useState(false);
+  const [avatarModel, setAvatarModel] = useState<'ara' | 'rocketbox'>('ara');
+  const modelUrl = avatarModel === 'rocketbox' ? '/models/lawsense-guide-rocketbox-sophia.glb' : undefined;
 
   useEffect(() => {
     if (localPlaybackActive || (state !== 'SPEAKING' && state !== 'ACTION_REQUIRED')) return;
@@ -96,6 +98,7 @@ export default function AvatarPreviewClient() {
           <div data-testid="avatar-preview-stage" className="mx-auto w-full max-w-2xl">
             <GuidePresence
               avatarAdapter={realistic3dAvatarAdapter}
+              modelUrl={modelUrl}
               state={state}
               speechState={speaking ? 'speaking' : 'idle'}
               speechTiming={speechTiming}
@@ -105,6 +108,11 @@ export default function AvatarPreviewClient() {
             />
           </div>
 
+          <div className="flex flex-wrap items-center justify-center gap-2" role="group" aria-label="Avatar model comparison">
+            <button type="button" aria-pressed={avatarModel === 'ara'} onClick={() => { setAvatarModel('ara'); setState('IDLE'); setSpeechTiming(undefined); }} className="min-h-10 rounded-full border border-white/15 px-4 text-sm font-medium text-slate-200 transition hover:border-[#d7b17c]/60 hover:bg-white/5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#d7b17c] aria-pressed:border-[#d7b17c] aria-pressed:bg-[#d7b17c]/10 aria-pressed:text-[#f5d8aa]">Ara 3D avatar</button>
+            <button type="button" aria-pressed={avatarModel === 'rocketbox'} onClick={() => { setAvatarModel('rocketbox'); setState('IDLE'); setSpeechTiming(undefined); }} className="min-h-10 rounded-full border border-white/15 px-4 text-sm font-medium text-slate-200 transition hover:border-[#d7b17c]/60 hover:bg-white/5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#d7b17c] aria-pressed:border-[#d7b17c] aria-pressed:bg-[#d7b17c]/10 aria-pressed:text-[#f5d8aa]">Rocketbox Sophia</button>
+          </div>
+          <p className="text-center text-xs text-slate-500" role="status">Asset: {avatarModel === 'ara' ? 'Ara 3D Gen — 14 Oculus visemes' : 'Rocketbox Sophia — 52 ARKit facial shapes'}</p>
           <div className="flex flex-wrap items-center justify-center gap-2" role="group" aria-label="Avatar preview states">
             {PREVIEW_STATES.map(({ state: nextState, label }) => (
               <button

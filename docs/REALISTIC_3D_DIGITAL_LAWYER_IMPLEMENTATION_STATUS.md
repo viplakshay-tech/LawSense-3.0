@@ -63,3 +63,8 @@ The local viseme model parses and runs in the browser test harness; one second o
 ## Deployment honesty
 
 The current Capacitor APK remains a development connection shell that uses a computer-hosted frontend/API. It is **not** a standalone, cable-free offline Android application. This workstream does not change that status.
+
+
+## Rocketbox comparison asset
+
+A local Rocketbox Sophia formal GLB is available in the internal preview for side-by-side evaluation. It has 52 ARKit facial blendshapes, a `mixamorig:Head` skeleton joint, and 13 motion clips. The renderer supports its ARKit mouth shapes and head-bone naming. The Ara model remains the default while visual realism, expressions, 11.1 MB transfer size and mobile performance are reviewed.

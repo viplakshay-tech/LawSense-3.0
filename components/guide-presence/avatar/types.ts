@@ -88,6 +88,8 @@ export type AvatarGestureHint = 'none' | 'gentle-nod' | 'open-palm' | 'review-do
 export interface AvatarSurfaceProps {
   visualState: CanonicalGuidePresenceState;
   size?: 'compact' | 'regular' | 'hero';
+  /** Optional same-origin GLB override for internal visual comparison only. */
+  modelUrl?: string;
   speechState: AvatarSpeechState;
   speechTiming?: AvatarSpeechTiming;
   expression: GuideExpression;

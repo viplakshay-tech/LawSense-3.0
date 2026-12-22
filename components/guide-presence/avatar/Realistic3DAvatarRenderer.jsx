@@ -16,21 +16,21 @@ const GAZE = {
 };
 
 const VISEME_TARGETS = {
-  A: [/^viseme_aa$/i, /jawopen/i, /^aa$/i],
-  E: [/^viseme_e$/i, /^ee$/i],
-  I: [/^viseme_i$/i, /^ih$/i],
-  O: [/^viseme_o$/i, /^oh$/i],
-  U: [/^viseme_u$/i, /^ou$/i],
-  M: [/^viseme_pp$/i, /^viseme_m$/i, /^mm$/i],
-  FV: [/^viseme_ff$/i, /^viseme_fv$/i, /^fv$/i],
-  L: [/^viseme_nn$/i, /^viseme_l$/i, /tongue.*up/i, /^l$/i],
-  TH: [/^viseme_th$/i],
-  DD: [/^viseme_dd$/i],
-  KK: [/^viseme_kk$/i],
-  CH: [/^viseme_ch$/i],
-  SS: [/^viseme_ss$/i],
-  NN: [/^viseme_nn$/i],
-  RR: [/^viseme_rr$/i],
+  A: [/^viseme_aa$/i, /jawopen/i, /^aa$/i, /^mouthlowerdown(left|right)$/i],
+  E: [/^viseme_e$/i, /^ee$/i, /^mouthstretch(left|right)$/i, /^mouthupperup(left|right)$/i],
+  I: [/^viseme_i$/i, /^ih$/i, /^mouthstretch(left|right)$/i],
+  O: [/^viseme_o$/i, /^oh$/i, /^mouthfunnel$/i],
+  U: [/^viseme_u$/i, /^ou$/i, /^mouthpucker$/i],
+  M: [/^viseme_pp$/i, /^viseme_m$/i, /^mm$/i, /^mouthclose$/i, /^mouthpress(left|right)$/i],
+  FV: [/^viseme_ff$/i, /^viseme_fv$/i, /^fv$/i, /^mouthrolllower$/i, /^mouthupperup(left|right)$/i],
+  L: [/^viseme_nn$/i, /^viseme_l$/i, /tongue.*up/i, /^l$/i, /^tongueout$/i],
+  TH: [/^viseme_th$/i, /^tongueout$/i],
+  DD: [/^viseme_dd$/i, /^mouthlowerdown(left|right)$/i],
+  KK: [/^viseme_kk$/i, /jawopen/i],
+  CH: [/^viseme_ch$/i, /^mouthfunnel$/i, /^mouthpucker$/i],
+  SS: [/^viseme_ss$/i, /^mouthstretch(left|right)$/i],
+  NN: [/^viseme_nn$/i, /^mouthclose$/i],
+  RR: [/^viseme_rr$/i, /^mouthpucker$/i, /^mouthfunnel$/i],
 };
 
 const CLOSED_VISEMES = new Set(['M', 'FV', 'L', 'TH', 'DD', 'KK', 'CH', 'SS', 'NN', 'RR']);
@@ -99,9 +99,10 @@ export default function Realistic3DAvatarRenderer(props) {
   }, [props]);
 
   const configuredModelUrl = process.env.NEXT_PUBLIC_LAWSENSE_3D_AVATAR_MODEL_URL;
-  const modelUrl = resolveAvatarModelUrl(configuredModelUrl);
+  const modelUrl = resolveAvatarModelUrl(props.modelUrl ?? configuredModelUrl);
 
   useEffect(() => {
+    setReady(false);
     const mount = mountRef.current;
     if (!mount || !modelUrl) return undefined;
 
@@ -268,7 +269,7 @@ export default function Realistic3DAvatarRenderer(props) {
       root.traverse((node) => {
         if (node.isBone) {
           const name = node.name.toLowerCase();
-          if (!headBone && /^head$/i.test(name)) {
+          if (!headBone && /(^|:)head$/i.test(name)) {
             headBone = node;
           }
           if (!leftEyeBone && /(left.?eye|eye.?l)$/i.test(name)) leftEyeBone = node;

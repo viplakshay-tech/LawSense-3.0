@@ -19,6 +19,7 @@ export function GuidePresence({
   context,
   gazeTarget,
   gestureHint,
+  modelUrl,
   size = 'regular',
   reducedMotion = false,
   className,
@@ -49,6 +50,7 @@ export function GuidePresence({
           <>
             <AvatarSurface
               adapter={activeAvatarAdapter}
+              modelUrl={modelUrl}
               visualState={canonicalState}
               size={size}
               speechState={speechState ?? (canonicalState === 'SPEAKING' ? 'speaking' : 'idle')}

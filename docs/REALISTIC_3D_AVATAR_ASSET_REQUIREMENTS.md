@@ -56,3 +56,10 @@ npm run build
 For local visual testing, set the two environment variables above and open the dedicated Guide/voice workspace. Test idle, listening, thinking, talking, interruption and reduced-motion behavior. Rename the GLB or disable WebGL to confirm the illustrated fallback and all text/voice controls still work.
 
 Do not set `NEXT_PUBLIC_LAWSENSE_AVATAR_RENDERER=realistic-3d` in a public deployment until the browser and mobile performance gates have passed. Camera stays off; microphone remains opt-in; women’s-safety routes and the legal/action permission boundaries remain unchanged.
+
+
+## Secondary comparison asset: Rocketbox Sophia
+
+The internal-only visual preview now includes a locally hosted Rocketbox Sophia formal GLB derived from Avatar Studio and Microsoft Rocketbox assets. It is 11,097,332 bytes, approximately 14,682 triangles, has 52 ARKit blendshapes across four facial meshes, a skinned head/jaw/eye rig, and 13 baked motion clips.
+
+The candidate is not the production default. Its larger transfer size, face/material realism, expression quality and performance on lower-end devices still require visual and device review. The Ara character remains the default until a measured comparison justifies a change. Runtime loading is same-origin; both MIT license notices are included alongside the asset.

@@ -74,6 +74,26 @@ test('the gated 3D lawyer preview loads the local GLB and renders state changes'
 
   await page.getByRole('button', { name: 'Ready' }).click();
   await expect(stage.locator('.ls-guide-presence__presence')).toHaveAttribute('data-state', 'IDLE');
+
+  const rocketboxResponsePromise = page.waitForResponse((response) =>
+    response.url().endsWith('/models/lawsense-guide-rocketbox-sophia.glb') && response.request().method() === 'GET',
+  );
+  await page.getByRole('button', { name: 'Rocketbox Sophia' }).click();
+  const rocketboxResponse = await rocketboxResponsePromise;
+  expect(rocketboxResponse.ok()).toBe(true);
+  await expect(stage.locator('.ls-guide-3d-avatar__surface')).toHaveAttribute('data-ready', 'true', { timeout: 45_000 });
+  await page.screenshot({ path: 'test-results/guide-avatar-rocketbox-idle.png', fullPage: false });
+
+  await page.getByRole('button', { name: 'Speaking' }).click();
+  await expect(stage.locator('.ls-guide-3d-avatar__surface')).toHaveAttribute('data-ready', 'true');
+  await page.screenshot({ path: 'test-results/guide-avatar-rocketbox-speaking.png', fullPage: false });
+
+  const araResponsePromise = page.waitForResponse((response) =>
+    response.url().endsWith('/models/lawsense-guide.glb') && response.request().method() === 'GET',
+  );
+  await page.getByRole('button', { name: 'Ara 3D avatar' }).click();
+  expect((await araResponsePromise).ok()).toBe(true);
+  await expect(stage.locator('.ls-guide-3d-avatar__surface')).toHaveAttribute('data-ready', 'true', { timeout: 45_000 });
 });
 
 

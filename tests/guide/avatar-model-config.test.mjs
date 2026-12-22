@@ -8,6 +8,7 @@ const guidePresence = await readFile(new URL('../../components/guide-presence/Gu
 const renderer = await readFile(new URL('../../components/guide-presence/avatar/Realistic3DAvatarRenderer.jsx', import.meta.url), 'utf8');
 const rendererLoader = await readFile(new URL('../../components/guide-presence/avatar/Realistic3DAvatarRendererLoader.tsx', import.meta.url), 'utf8');
 const avatarTypes = await readFile(new URL('../../components/guide-presence/avatar/types.ts', import.meta.url), 'utf8');
+const guidePresenceTypes = await readFile(new URL('../../components/guide-presence/types.ts', import.meta.url), 'utf8');
 const character = JSON.parse(await readFile(new URL('../../assets/avatar/lawsense-guide.json', import.meta.url), 'utf8'));
 
 test('avatar model defaults to the local public model path', () => {
@@ -18,6 +19,7 @@ test('avatar model defaults to the local public model path', () => {
 
 test('avatar model configuration accepts same-origin absolute paths', () => {
   assert.equal(resolveAvatarModelUrl('/models/custom-guide.glb'), '/models/custom-guide.glb');
+  assert.equal(resolveAvatarModelUrl('/models/lawsense-guide-rocketbox-sophia.glb'), '/models/lawsense-guide-rocketbox-sophia.glb');
   assert.equal(resolveAvatarModelUrl('/assets/models/guide.glb?v=2'), '/assets/models/guide.glb?v=2');
 });
 
@@ -87,4 +89,13 @@ test('character parameter file requests a rigged professional avatar with facial
   assert.equal(character.params.hair, 'long01');
   assert.equal(character.params.outfitTint, '#263B55');
   assert.equal(character.params.carry, 'none');
+});
+
+
+test('internal preview can compare a second same-origin GLB without changing the deployment default', () => {
+  assert.match(avatarTypes, /modelUrl\?: string/);
+  assert.match(guidePresenceTypes, /modelUrl\?: string/);
+  assert.match(guidePresence, /modelUrl=\{modelUrl\}/);
+  assert.match(renderer, /props\.modelUrl \?\? configuredModelUrl/);
+  assert.match(renderer, /setReady\(false\)/);
 });
