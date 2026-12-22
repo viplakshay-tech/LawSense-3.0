@@ -121,6 +121,7 @@ MONITOR / UPDATE
 | Decision exploration | Compare possible courses of action without claiming a guaranteed legal outcome | Prototype decision-support capability |
 | Women's safety pathways | Offer a distinct safety-oriented flow and relevant resource surfaces | Available in the codebase; never treat automated signals as a diagnosis or emergency service |
 | Legal Guide and voice-related UI | Provide a human-facing interaction layer, with voice modules/adapters in the codebase | Provider and device availability varies; do not imply voice is fully operational everywhere |
+| Realistic 3D Guide (experimental) | Render a locally hosted rigged glTF character with facial expressions, gaze, animation clips and approximate speech visemes | Opt-in prototype; requires WebGL. The illustrated Guide remains the default and fallback until device and visual acceptance gates pass |
 | Document drafting surfaces | Support preparation of basic document packages from case context | Prototype; user review and jurisdiction-appropriate professional review remain important |
 | Privacy-oriented utilities | Include privacy, data handling, deletion/export and safe-logging related modules | Foundation only; local storage alone is not encryption or production access control |
 | Android shell | Provide a Capacitor-based path for mobile packaging and development | Development build; requires local Android SDK/JDK configuration |
