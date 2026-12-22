@@ -15,15 +15,24 @@ const GAZE = {
 };
 
 const VISEME_TARGETS = {
-  A: [/viseme.*aa/i, /mouth.*open/i, /jaw.*open/i, /^aa$/i],
-  E: [/viseme.*ee/i, /mouth.*wide/i, /^ee$/i],
-  I: [/viseme.*ih/i, /mouth.*narrow/i, /^ih$/i],
-  O: [/viseme.*oh/i, /mouth.*round/i, /^oh$/i],
-  U: [/viseme.*ou/i, /mouth.*pucker/i, /^ou$/i],
-  M: [/viseme.*mm/i, /mouth.*close/i, /^mm$/i],
-  FV: [/viseme.*fv/i, /mouth.*funnel/i, /^fv$/i],
-  L: [/viseme.*l/i, /tongue.*up/i, /^l$/i],
+  A: [/^viseme_aa$/i, /jawopen/i, /^aa$/i],
+  E: [/^viseme_e$/i, /^ee$/i],
+  I: [/^viseme_i$/i, /^ih$/i],
+  O: [/^viseme_o$/i, /^oh$/i],
+  U: [/^viseme_u$/i, /^ou$/i],
+  M: [/^viseme_pp$/i, /^viseme_m$/i, /^mm$/i],
+  FV: [/^viseme_ff$/i, /^viseme_fv$/i, /^fv$/i],
+  L: [/^viseme_nn$/i, /^viseme_l$/i, /tongue.*up/i, /^l$/i],
+  TH: [/^viseme_th$/i],
+  DD: [/^viseme_dd$/i],
+  KK: [/^viseme_kk$/i],
+  CH: [/^viseme_ch$/i],
+  SS: [/^viseme_ss$/i],
+  NN: [/^viseme_nn$/i],
+  RR: [/^viseme_rr$/i],
 };
+
+const CLOSED_VISEMES = new Set(['M', 'FV', 'L', 'TH', 'DD', 'KK', 'CH', 'SS', 'NN', 'RR']);
 
 function disposeObject(root) {
   if (!root) return;
@@ -42,11 +51,21 @@ function disposeObject(root) {
 
 function desiredClipName(props) {
   const state = props.visualState;
-  if (props.speechState === 'speaking' || state === 'SPEAKING') return /talk|speak|conversation/i;
-  if (state === 'THINKING' || state === 'UNCERTAIN') return /think|thought|look|idle/i;
-  if (state === 'LISTENING') return /look|listen|idle|stand/i;
-  if (props.gestureHint === 'gentle-nod') return /nod|agree|idle/i;
+  if (props.speechState === 'speaking' || state === 'SPEAKING') return /talk.*gesture|gesture.*talk/i;
+  if (state === 'THINKING' || state === 'UNCERTAIN') return /look|think|thought/i;
+  if (state === 'LISTENING') return /listen|idle|stand/i;
+  if (props.gestureHint === 'gentle-nod') return /nod|agree/i;
   return /idle|stand|breath/i;
+}
+
+function chooseAnimationClip(animations, props) {
+  const wanted = desiredClipName(props);
+  return animations.find((candidate) => wanted.test(candidate.name))
+    ?? (props.speechState === 'speaking' || props.visualState === 'SPEAKING'
+      ? animations.find((candidate) => /talk|speak|conversation/i.test(candidate.name))
+      : null)
+    ?? animations.find((candidate) => /idle|stand/i.test(candidate.name))
+    ?? animations[0];
 }
 
 function visemeFor(props) {
@@ -117,9 +136,9 @@ export default function Realistic3DAvatarRenderer(props) {
       const bounds = mount.getBoundingClientRect();
       const width = Math.max(1, Math.floor(bounds.width));
       const height = Math.max(1, Math.floor(bounds.height));
-      const camera = new THREE.PerspectiveCamera(34, width / height, 0.1, 100);
-      camera.position.set(0, 1.45, 3.55);
-      camera.lookAt(0, 1.25, 0);
+      const camera = new THREE.PerspectiveCamera(36, width / height, 0.1, 100);
+      camera.position.set(0, 0.16, 2.8);
+      camera.lookAt(0, 0.16, 0);
 
       scene.add(new THREE.HemisphereLight(0xf0f4ff, 0x34303a, 1.35));
 
@@ -183,7 +202,7 @@ export default function Realistic3DAvatarRenderer(props) {
       root.traverse((node) => {
         if (node.isBone) {
           const name = node.name.toLowerCase();
-          if (!headBone && /(head|neck)/i.test(name)) {
+          if (!headBone && /^head$/i.test(name)) {
             headBone = node;
             headBaseX = node.rotation.x;
             headBaseY = node.rotation.y;
@@ -201,10 +220,7 @@ export default function Realistic3DAvatarRenderer(props) {
 
       if (gltf.animations?.length) {
         mixer = new THREE.AnimationMixer(root);
-        const pattern = desiredClipName(latestProps.current);
-        const clip = gltf.animations.find((candidate) => pattern.test(candidate.name))
-          ?? gltf.animations.find((candidate) => /idle|stand/i.test(candidate.name))
-          ?? gltf.animations[0];
+        const clip = chooseAnimationClip(gltf.animations, latestProps.current);
         if (clip) {
           activeAction = mixer.clipAction(clip);
           activeAction.play();
@@ -240,9 +256,7 @@ export default function Realistic3DAvatarRenderer(props) {
         const reducedMotion = Boolean(current.reducedMotion);
         if (mixer) {
           mixer.update(delta);
-          const wanted = desiredClipName(current);
-          const nextClip = gltf.animations?.find((candidate) => wanted.test(candidate.name))
-            ?? gltf.animations?.find((candidate) => /idle|stand/i.test(candidate.name));
+          const nextClip = chooseAnimationClip(gltf.animations ?? [], current);
           if (nextClip && activeAction?.getClip().name !== nextClip.name) {
             const nextAction = mixer.clipAction(nextClip);
             nextAction.reset().play();
@@ -254,9 +268,10 @@ export default function Realistic3DAvatarRenderer(props) {
         const speaking = current.speechState === 'speaking' || current.visualState === 'SPEAKING';
         const viseme = visemeFor(current);
         const envelope = speaking
-          ? (viseme ? (viseme === 'M' || viseme === 'FV' || viseme === 'L' ? 0.025 : 0.12) : 0.045 + Math.abs(Math.sin(elapsed * 10.5)) * 0.12)
+          ? (viseme ? (CLOSED_VISEMES.has(viseme) ? 0.48 : 0.9) : 0.045 + Math.abs(Math.sin(elapsed * 10.5)) * 0.12)
           : 0;
         let hasVisemeMorph = false;
+        const patterns = viseme ? VISEME_TARGETS[viseme] : null;
 
         for (const mesh of morphMeshes) {
           const dictionary = mesh.morphTargetDictionary;
@@ -264,28 +279,25 @@ export default function Realistic3DAvatarRenderer(props) {
           if (!dictionary || !influences) continue;
 
           Object.entries(dictionary).forEach(([name, index]) => {
+            let targetWeight = 0;
             if (/blink|eye.?close/i.test(name)) {
               const blinkPhase = elapsed % 4.4;
-              const blink = reducedMotion ? 0 : Math.max(0, 1 - Math.abs(blinkPhase - 4.32) / 0.075);
-              influences[index] = blink;
-            } else if (/smile|happy/i.test(name)) {
-              influences[index] = current.expression === 'warm' || current.emotion === 'reassuring' ? 0.22 : 0;
-            } else if (/frown|sad/i.test(name)) {
-              influences[index] = current.expression === 'concerned' || current.emotion === 'concerned' ? 0.12 : 0;
-            } else {
-              influences[index] = 0;
+              targetWeight = reducedMotion ? 0 : Math.max(0, 1 - Math.abs(blinkPhase - 4.32) / 0.075);
+            } else if (/mouthsmile|smile|happy/i.test(name)) {
+              targetWeight = current.expression === 'warm' || current.emotion === 'reassuring' ? 0.22 : 0;
+            } else if (/mouthfrown|frown|sad/i.test(name)) {
+              targetWeight = current.expression === 'concerned' || current.emotion === 'concerned' ? 0.12 : 0;
             }
-          });
 
-          const patterns = viseme ? VISEME_TARGETS[viseme] : null;
-          if (patterns) {
-            for (const [name, index] of Object.entries(dictionary)) {
-              if (patterns.some((pattern) => pattern.test(name))) {
-                influences[index] = Math.max(influences[index] || 0, envelope > 0 ? 1 : 0);
-                hasVisemeMorph = true;
-              }
+            if (patterns?.some((pattern) => pattern.test(name))) {
+              targetWeight = Math.max(targetWeight, envelope);
+              hasVisemeMorph = true;
             }
-          }
+
+            const currentWeight = Number(influences[index] || 0);
+            const smoothing = Math.min(1, delta / 0.065);
+            influences[index] = currentWeight + (targetWeight - currentWeight) * smoothing;
+          });
         }
 
         if (jawBone) {
