@@ -13,11 +13,13 @@
   position:absolute;
   inset:0;
   opacity:0;
-  transition:opacity .35s ease;
+  transform:translateY(7px) scale(.985);
+  transition:opacity .5s ease,transform .65s cubic-bezier(.2,.7,.2,1);
 }
 
 .ls-guide-3d-avatar__surface[data-ready=true] .ls-guide-3d-avatar__canvasHost {
   opacity:1;
+  transform:translateY(0) scale(1);
 }
 
 .ls-guide-3d-avatar__canvas {
@@ -45,5 +47,6 @@
   .ls-guide-3d-avatar__canvasHost,
   .ls-guide-3d-avatar__fallback {
     transition:none;
+    transform:none;
   }
 }
