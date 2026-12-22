@@ -59,7 +59,7 @@ test('the 3D renderer applies model-bounds framing and recalculates it on resize
   assert.match(rendererSource, /lastFramingSignature/);
   assert.match(rendererSource, /framingGesture = latestProps\.current\.gestureHint/);
   assert.match(rendererSource, /objectHeight: framing\.objectHeight/);
-  assert.match(rendererSource, /getAvatarCameraFramingPreset\(latestProps\.current\.size/);
+  assert.match(rendererSource, /getAvatarCameraFramingPreset\(framingSize, framingGesture\)/);
   assert.match(rendererSource, /updateCameraFraming\(\)/);
   assert.match(rendererSource, /resizeObserver = new ResizeObserver\(handleResize\)/);
 });

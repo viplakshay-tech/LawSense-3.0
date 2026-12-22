@@ -15,7 +15,7 @@ test('ordinary spoken responses use the settled Talk clip, not the broad gesture
 
 test('the open-palm animation is reserved for the deliberate next-step presentation hint', () => {
   assert.match(contract, /ACTION_REQUIRED:[\s\S]*?gestureHint: 'open-palm'/);
-  assert.match(renderer, /if \(props\.gestureHint === 'open-palm'\)/);
+  assert.match(renderer, /props\.gestureHint === 'open-palm'\s*\?/);
   assert.match(preview, /state: 'ACTION_REQUIRED', label: 'Next step'/);
   assert.match(preview, /state === 'SPEAKING' \|\| state === 'ACTION_REQUIRED'/);
 });
