@@ -15,19 +15,19 @@ const LATIN_VISEMES: Readonly<Record<string, AvatarViseme>> = {
 };
 
 const DEVANAGARI_VISEMES: Readonly<Record<string, AvatarViseme>> = {
-  अ: 'A', आ: 'A', ा: 'A',
-  इ: 'I', ई: 'I', ि: 'I', ी: 'I',
-  उ: 'U', ऊ: 'U', ु: 'U', ू: 'U',
-  ए: 'E', ऐ: 'E', े: 'E', ै: 'E',
-  ओ: 'O', औ: 'O', ो: 'O', ौ: 'O',
-  म: 'M', ब: 'M', प: 'M',
-  फ: 'FV', व: 'FV',
-  ल: 'L', न: 'NN', ण: 'NN',
-  र: 'RR',
-  स: 'SS',
-  च: 'CH', छ: 'CH', ज: 'CH', झ: 'CH', श: 'CH', ष: 'CH',
-  क: 'KK', ख: 'KK', ग: 'KK', घ: 'KK',
-  थ: 'TH', ठ: 'TH', ध: 'DD', द: 'DD', ट: 'DD', त: 'DD', ड: 'DD',
+  'अ': 'A', 'आ': 'A', 'ा': 'A',
+  'इ': 'I', 'ई': 'I', 'ि': 'I', 'ी': 'I',
+  'उ': 'U', 'ऊ': 'U', 'ु': 'U', 'ू': 'U',
+  'ए': 'E', 'ऐ': 'E', 'े': 'E', 'ै': 'E',
+  'ओ': 'O', 'औ': 'O', 'ो': 'O', 'ौ': 'O',
+  'म': 'M', 'ब': 'M', 'प': 'M',
+  'फ': 'FV', 'व': 'FV',
+  'ल': 'L', 'न': 'NN', 'ण': 'NN',
+  'र': 'RR',
+  'स': 'SS',
+  'च': 'CH', 'छ': 'CH', 'ज': 'CH', 'झ': 'CH', 'श': 'CH', 'ष': 'CH',
+  'क': 'KK', 'ख': 'KK', 'ग': 'KK', 'घ': 'KK',
+  'थ': 'TH', 'ठ': 'TH', 'ध': 'DD', 'द': 'DD', 'ट': 'DD', 'त': 'DD', 'ड': 'DD',
 };
 
 function wordVisemes(word: string): AvatarViseme[] {
