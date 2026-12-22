@@ -38,3 +38,20 @@ test('the gated 3D lawyer preview loads the local GLB and renders state changes'
   await page.getByRole('button', { name: 'Ready' }).click();
   await expect(stage.locator('.ls-guide-presence__presence')).toHaveAttribute('data-state', 'IDLE');
 });
+
+
+test('the 3D lawyer remains correctly framed in a narrow mobile viewport', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/dev/avatar-preview');
+  await expect(page.getByRole('heading', { name: 'Realistic 3D lawyer preview' })).toBeVisible();
+
+  const stage = page.getByTestId('avatar-preview-stage');
+  await expect(stage.locator('.ls-guide-3d-avatar__surface')).toHaveAttribute('data-ready', 'true', { timeout: 45_000 });
+  await expect(stage.locator('canvas.ls-guide-3d-avatar__canvas')).toBeVisible();
+
+  const dimensions = await page.evaluate(() => ({
+    viewport: document.documentElement.clientWidth,
+    page: document.documentElement.scrollWidth,
+  }));
+  expect(dimensions.page).toBeLessThanOrEqual(dimensions.viewport);
+});
