@@ -18,6 +18,8 @@ export interface AvatarVisemeCue {
 /** A caller-owned speech clock and its aligned phoneme/viseme cues. */
 export interface AvatarSpeechTiming {
   currentTimeMs: number;
+  /** performance.now() timestamp used to advance the cue clock between React updates. */
+  updatedAtMs?: number;
   cues: readonly AvatarVisemeCue[];
 }
 
