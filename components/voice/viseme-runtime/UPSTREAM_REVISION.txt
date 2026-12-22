@@ -2,4 +2,11 @@ InterviewFlowAI Talking Avatar
 Upstream repository: https://github.com/interviewflowai/talking-avatar
 Pinned revision: 489c0b820b15498d2a0084ed477d11a5aadb8cd0
 Model SHA (Git blob): 6d0b41a53c3ed1b89632045b7c63dd788f2c18ca
-The accompanying source and model are distributed under the MIT License. See LICENSE.
+
+Source and model licence: MIT. The original upstream MIT notice is retained in LICENSE.
+
+Training and technical provenance:
+- Training corpus: LibriTTS-R, identified by the upstream project as CC BY 4.0. The corpus itself is not redistributed in LawSense. Source: https://www.openslr.org/141/
+- Dataset citation: Yuma Koizumi et al., “LibriTTS-R: A Restored Multi-Speaker Text-to-Speech Corpus,” Interspeech 2023, pp. 5496–5500, DOI: 10.21437/Interspeech.2023-1584.
+- Forced alignment: Montreal Forced Aligner (McAuliffe et al., Interspeech 2017).
+- Mouth-shape smoothing: JALI-style coarticulation (Edwards et al., SIGGRAPH 2016).

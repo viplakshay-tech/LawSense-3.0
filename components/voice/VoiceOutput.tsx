@@ -389,6 +389,11 @@ export default function VoiceOutput({ text, language, responseId = 'guide-respon
       const controller = new AbortController();
       request.current = controller;
       const amplitudeContext = prepareAmplitudeAudio();
+      // Warm the same-origin model while the local TTS engine synthesizes this response.
+      // This keeps the model's first-download latency out of the post-TTS analysis window.
+      const localVisemeModelPromise = amplitudeContext
+        ? loadLocalVisemeModel().catch(() => null)
+        : null;
       setActiveMode('local');
       setState('starting');
       try {
@@ -396,15 +401,19 @@ export default function VoiceOutput({ text, language, responseId = 'guide-respon
         if (operation.current !== operationId) return;
         request.current = null;
         let visemeSegments: Segment[] | null = null;
-        if (amplitudeContext && amplitudeContext.state !== 'closed') {
+        if (amplitudeContext && amplitudeContext.state !== 'closed' && localVisemeModelPromise) {
           try {
-            const decodedAudio = await amplitudeContext.decodeAudioData(await audioBlob.arrayBuffer());
-            const model = await loadLocalVisemeModel();
-            visemeSegments = await analyzeAudioBufferForVisemes(
-              decodedAudio,
-              model,
-              () => operation.current !== operationId || controller.signal.aborted,
-            );
+            const [decodedAudio, model] = await Promise.all([
+              audioBlob.arrayBuffer().then((bytes) => amplitudeContext.decodeAudioData(bytes)),
+              localVisemeModelPromise,
+            ]);
+            if (model && operation.current === operationId && !controller.signal.aborted) {
+              visemeSegments = await analyzeAudioBufferForVisemes(
+                decodedAudio,
+                model,
+                () => operation.current !== operationId || controller.signal.aborted,
+              );
+            }
           } catch {
             // Keep playback available; the analyser below remains the local fallback.
             visemeSegments = null;

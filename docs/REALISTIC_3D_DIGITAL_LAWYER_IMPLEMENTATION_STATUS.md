@@ -18,7 +18,8 @@
 - The renderer suspends its animation-frame loop while the browser tab is hidden or the avatar stage is outside the viewport, then resumes when it becomes visible again.
 - Camera framing is calculated from the actual GLB bounds and viewport aspect ratio. It recalculates on resize and has unit coverage for portrait phone, square workspace and wide desktop layouts.
 - Browser speech word-boundary events create **approximate** viseme timing in the shared Guide Runtime. Timing is passed to the main Guide workspace and compact persistent Guide presence, as well as the existing dedicated voice surface. Timing is cleared on interruption/end.
-- Local generated-audio playback now uses a browser Web Audio analyser to estimate a bounded RMS mouth-opening envelope. This drives the jaw fallback only; it does not infer or fabricate phoneme/viseme labels. Unsupported or failed analyser setup leaves the audio path audible and retains the renderer's existing gentle fallback.
+- Local generated-audio playback now uses a same-origin, pinned, MIT-licensed audio-to-viseme model and JALI-style coarticulation. The bundled model is 1.04 MB and its Git blob hash matches the pinned upstream revision. The model is English-trained; Hindi/Hinglish mouth shapes remain approximate. If model loading, decoding or inference fails, bounded RMS mouth-opening remains the fallback.
+- The first Play action starts the local model fetch in parallel with TTS synthesis; decoded audio is then analysed in one-second yielding chunks before clip playback. The upstream project reports roughly 1% of clip duration for this analysis on its benchmark hardware; LawSense target-device latency still needs measurement.
 - The main Guide speech action now reads the case-scoped English/Hindi/Hinglish preference, sets the corresponding Indian English/Hindi locale, and selects a matching installed browser voice when available.
 - The separate response-playback control now uses the same English/Hindi/Hinglish locale mapping and shared language-matched voice-selection policy, including the same pitch setting for browser playback.
 - Browser word-boundary timing from that response-playback control is now forwarded into the hero consultation avatar; timing is cleared on pause, completion, interruption and playback failure. Local generated audio uses the separate amplitude-only jaw envelope; it still has no aligned phoneme/viseme timestamps.
@@ -30,19 +31,20 @@
 
 Latest completed quality-gates run:
 
-- Run: [#51014114605](https://github.com/viplakshay-tech/LawSense-3.0/actions/runs/51014114605), on commit `16c12aeebdfd4ed8a1d44a8f23878582150983ea`.
-- **Frontend:** lint, legal/resource/Guide/voice/avatar/advisory/session tests and production TypeScript build passed.
+- Run: [#51017938089](https://github.com/viplakshay-tech/LawSense-3.0/actions/runs/51017938089), on commit `7035f40cf644bd37bba7105f7571f8ceb856589b`.
+- **Frontend:** lint, Guide/voice/audio-viseme/avatar/advisory/session tests and production TypeScript build passed.
 - **Backend:** Python unit and integration tests passed.
 - **Android:** Capacitor sync and debug APK build passed.
-- **Playwright:** **39 passed, 1 skipped**. The skipped case requires the optional local Qwen/Ollama service. Desktop and mobile avatar previews, local GLB/licence serving, failed-model fallback, WebGL-context-loss fallback, Guide text/voice journeys and existing case regressions passed.
+- **Playwright:** **39 passed, 1 skipped**. The skipped case requires the optional local Qwen/Ollama service. Desktop/mobile avatar rendering, local GLB/licence serving, failed-model fallback, WebGL-context-loss fallback, Guide text/voice journeys and case regressions passed.
 
-The run produced desktop idle and speaking screenshots in the `lawsense-browser-visual-qa` artifact. Visual review confirms a coherent rigged character, state-driven pose changes and usable portrait framing. The current asset remains stylized rather than photo-real; this is a visual-quality gap, not a CI failure.
+The browser run produced desktop idle and speaking screenshots in the `lawsense-browser-visual-qa` artifact. The neutral studio-lighting change reduces the pink/blue cast without adding render passes or geometry. The character itself remains stylized rather than photoreal.
 
-Browser SpeechSynthesis word-boundary cues remain approximate rather than phoneme-accurate. Local generated audio now has amplitude-driven jaw movement using a Web Audio RMS envelope. The envelope is not phoneme recognition, and the current CI suite verifies the calculation, fallback wiring, resource cleanup contract, build and surrounding browser journeys; actual audio motion and output continuity still require target-device review.
+The local viseme model parses and runs in the browser test harness; one second of synthetic audio analysis completed in about 98 ms on the CI runner. This is a unit-test observation, not a user-device benchmark. Browser word-boundary cues remain approximate; the local audio model is English-trained and nearest-shape mapping for Hindi/Hinglish is approximate. Actual timing, output continuity and mouth-shape quality require Windows/Android target-device review.
 
 ## Remaining release gates
 
-- Verify amplitude-driven local-audio jaw motion on the target Windows laptop and representative Android browsers; confirm audio remains audible, the analyser is released on pause/end/unmount, and unsupported Web Audio falls back cleanly.
+- Measure first-play preparation time and verify local model inference + TTS do not make the Guide feel unresponsive on the target Windows laptop and representative Android browsers.
+- Confirm generated-audio playback remains audible, audio analysis stays on-device, and model/decode/inference failures retain the RMS jaw fallback.
 1. Visually inspect the actual 3D character in the LawSense workspace; review head framing, expression strength, animation transitions and cultural/visual appropriateness before enabling it by default.
 2. Profile GPU memory, frame rate, download/cache behavior and thermal performance on the target lower-spec Windows laptop and a representative mobile device.
 3. Evaluate speech timing across English, Hindi and Hinglish. Browser word-boundary cues are only approximate; do not claim phoneme-accurate lip-sync unless a speech provider supplies reliable timed phoneme/viseme data and measurements confirm it.

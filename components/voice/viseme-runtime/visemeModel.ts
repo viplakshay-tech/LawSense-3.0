@@ -21,13 +21,63 @@ export type VisemeModel = {
 
 /** Parse model.bin: uint32 header length, JSON header, float32 tensors. */
 export function parseVisemeModel(buffer: ArrayBuffer): VisemeModel {
-  const headLen = new DataView(buffer).getUint32(0, true);
-  const header = JSON.parse(new TextDecoder().decode(new Uint8Array(buffer, 4, headLen)));
-  const tensors: Record<string, Float32Array> = {};
-  for (const { name, shape, offset } of header.tensors as { name: string; shape: number[]; offset: number }[]) {
-    tensors[name] = new Float32Array(buffer, 4 + headLen + offset * 4, shape.reduce((a, b) => a * b, 1));
+  if (buffer.byteLength < 8) {
+    throw new RangeError("Viseme model is too small to contain a header.");
   }
-  return { ...header, tensors };
+
+  const headLen = new DataView(buffer).getUint32(0, true);
+  if (headLen === 0 || headLen > buffer.byteLength - 4) {
+    throw new RangeError("Viseme model header length is outside the file.");
+  }
+
+  let header: unknown;
+  try {
+    header = JSON.parse(new TextDecoder().decode(new Uint8Array(buffer, 4, headLen)));
+  } catch {
+    throw new TypeError("Viseme model header is not valid JSON.");
+  }
+  if (!header || typeof header !== "object" || Array.isArray(header)) {
+    throw new TypeError("Viseme model header must be an object.");
+  }
+
+  const metadata = header as Record<string, unknown>;
+  if (!Array.isArray(metadata.tensors)) {
+    throw new TypeError("Viseme model header has no tensor table.");
+  }
+
+  const dataStart = 4 + headLen;
+  if (dataStart % Float32Array.BYTES_PER_ELEMENT !== 0
+    || (buffer.byteLength - dataStart) % Float32Array.BYTES_PER_ELEMENT !== 0) {
+    throw new RangeError("Viseme model tensor data is not float32-aligned.");
+  }
+
+  const availableFloats = (buffer.byteLength - dataStart) / Float32Array.BYTES_PER_ELEMENT;
+  const tensors: Record<string, Float32Array> = {};
+  for (const entry of metadata.tensors) {
+    if (!entry || typeof entry !== "object" || Array.isArray(entry)) {
+      throw new TypeError("Viseme model tensor metadata is invalid.");
+    }
+    const tensor = entry as Record<string, unknown>;
+    const { name, shape, offset } = tensor;
+    if (typeof name !== "string" || !name
+      || !Array.isArray(shape) || shape.length === 0
+      || !shape.every((dimension) => Number.isSafeInteger(dimension) && dimension > 0)
+      || !Number.isSafeInteger(offset) || (offset as number) < 0) {
+      throw new TypeError("Viseme model tensor dimensions or offset are invalid.");
+    }
+    const elementCount = (shape as number[]).reduce((total, dimension) => total * dimension, 1);
+    if (!Number.isSafeInteger(elementCount)
+      || (offset as number) + elementCount > availableFloats) {
+      throw new RangeError("Viseme model tensor exceeds the bundled weight data.");
+    }
+    tensors[name] = new Float32Array(
+      buffer,
+      dataStart + (offset as number) * Float32Array.BYTES_PER_ELEMENT,
+      elementCount,
+    );
+  }
+
+  return { ...metadata, tensors } as unknown as VisemeModel;
 }
 
 function melFilterbank({ SR, NFFT, N_MELS, FMIN, FMAX }: VisemeModel): Float32Array {
