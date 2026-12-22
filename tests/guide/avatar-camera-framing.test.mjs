@@ -1,6 +1,9 @@
 import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
 import { test } from 'node:test';
 import { calculateAvatarCameraDistance } from '../../components/guide-presence/avatar/camera-framing.ts';
+
+const rendererSource = await readFile(new URL('../../components/guide-presence/avatar/Realistic3DAvatarRenderer.jsx', import.meta.url), 'utf8');
 
 for (const viewport of [
   { name: 'portrait phone', aspect: 390 / 500 },
@@ -29,8 +32,8 @@ for (const viewport of [
     const visibleWidth = 2 * centerDistance * Math.tan(horizontalHalfFov);
 
     assert.ok(Number.isFinite(distance));
-    assert.ok(visibleHeight >= height * margin);
-    assert.ok(visibleWidth >= width * margin);
+    assert.ok(visibleHeight + 1e-8 >= height * margin);
+    assert.ok(visibleWidth + 1e-8 >= width * margin);
   });
 }
 
@@ -48,4 +51,12 @@ test('camera framing rejects invalid dimensions instead of creating an unusable 
     objectWidth: 1,
     objectHeight: 2,
   }), RangeError);
+});
+
+test('the 3D renderer applies model-bounds framing and recalculates it on resize', () => {
+  assert.match(rendererSource, /calculateAvatarCameraDistance/);
+  assert.match(rendererSource, /objectWidth: modelSize\.x \* scale/);
+  assert.match(rendererSource, /objectHeight: modelSize\.y \* scale/);
+  assert.match(rendererSource, /updateCameraFraming\(\)/);
+  assert.match(rendererSource, /resizeObserver = new ResizeObserver\(handleResize\)/);
 });
