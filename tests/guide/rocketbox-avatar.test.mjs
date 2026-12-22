@@ -50,5 +50,5 @@ test('renderer and internal preview expose a safe same-origin model comparison',
   assert.match(renderer, /tongueout/i);
   assert.ok(renderer.includes('if (!headBone && /(^|:)head$/i.test(name)) {'));
   assert.match(preview, /Rocketbox Sophia/);
-  assert.match(preview, /lawsense-guide-rocketbox-sophia\\.glb/);
+  assert.ok(preview.includes('lawsense-guide-rocketbox-sophia.glb'));
 });
