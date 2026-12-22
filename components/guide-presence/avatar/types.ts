@@ -26,6 +26,8 @@ export interface AvatarSpeechTiming {
   cues: readonly AvatarVisemeCue[];
   /** Normalized audio-envelope jaw opening (0..1); never a phoneme/viseme label. */
   mouthOpen?: number;
+  /** On-device model-inferred, coarticulated mouth-shape weights for the current playback time. */
+  visemeWeights?: Readonly<Partial<Record<AvatarViseme, number>>>;
 }
 
 export type AvatarEmotion =

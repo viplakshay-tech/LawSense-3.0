@@ -355,10 +355,11 @@ export default function Realistic3DAvatarRenderer(props) {
         const amplitudeMouthOpen = typeof current.speechTiming?.mouthOpen === 'number'
           ? Math.max(0, Math.min(0.78, current.speechTiming.mouthOpen))
           : null;
+        const inferredWeights = current.speechTiming?.visemeWeights;
         const envelope = speaking
           ? (viseme
             ? (CLOSED_VISEMES.has(viseme) ? 0.48 : 0.9)
-            : amplitudeMouthOpen ?? (0.045 + Math.abs(Math.sin(elapsed * 10.5)) * 0.12))
+            : inferredWeights !== undefined ? 0 : amplitudeMouthOpen ?? (0.045 + Math.abs(Math.sin(elapsed * 10.5)) * 0.12))
           : 0;
         let hasVisemeMorph = false;
         const patterns = viseme ? VISEME_TARGETS[viseme] : null;
@@ -392,6 +393,14 @@ export default function Realistic3DAvatarRenderer(props) {
             if (patterns?.some((pattern) => pattern.test(name))) {
               targetWeight = Math.max(targetWeight, envelope);
               hasVisemeMorph = true;
+            }
+            if (inferredWeights) {
+              for (const [visemeName, weight] of Object.entries(inferredWeights)) {
+                const inferredPatterns = VISEME_TARGETS[visemeName];
+                if (!inferredPatterns?.some((pattern) => pattern.test(name))) continue;
+                targetWeight = Math.max(targetWeight, Math.max(0, Math.min(1, Number(weight) || 0)));
+                hasVisemeMorph = true;
+              }
             }
 
             const currentWeight = Number(influences[index] || 0);

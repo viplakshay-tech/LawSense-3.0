@@ -7,6 +7,8 @@ import type { AvatarSpeechTiming } from '@/components/guide-presence/avatar/type
 import { getVoiceProviderAvailability, synthesizeVoiceSpeech } from '@/lib/api';
 import { createApproximateWordVisemeTiming, resolveGuideSpeechLanguage, selectGuideSpeechVoice } from './conversation';
 import { estimateMouthOpenFromSamples } from './audio-amplitude';
+import { analyzeAudioBufferForVisemes, getGuideVisemeWeights, loadLocalVisemeModel } from './viseme-runtime/audio-viseme';
+import type { Segment } from './viseme-runtime/coarticulation';
 
 type OutputState = 'checking' | 'ready' | 'starting' | 'speaking' | 'paused' | 'unavailable' | 'error';
 type OutputMode = 'local' | 'browser' | 'unavailable';
@@ -26,6 +28,7 @@ interface AudioAmplitudeGraph {
   frameId: number | null;
   lastPublishedAt: number;
   tick: () => void;
+  visemeSegments: Segment[] | null;
 }
 
 interface VoiceOutputProps {
@@ -119,7 +122,7 @@ export default function VoiceOutput({ text, language, responseId = 'guide-respon
     }
   };
 
-  const startAmplitudeTracking = (player: HTMLAudioElement, context: AudioContext) => {
+  const startAmplitudeTracking = (player: HTMLAudioElement, context: AudioContext, visemeSegments: Segment[] | null) => {
     if (context.state === 'closed') return;
 
     const existing = amplitudeGraphRef.current;
@@ -159,6 +162,7 @@ export default function VoiceOutput({ text, language, responseId = 'guide-respon
       frameId: null,
       lastPublishedAt: 0,
       tick: () => undefined,
+      visemeSegments,
     };
 
     graph.tick = () => {
@@ -174,11 +178,16 @@ export default function VoiceOutput({ text, language, responseId = 'guide-respon
       // Keep React updates around 20 Hz; the renderer interpolates between them.
       if (now - graph.lastPublishedAt >= 50) {
         graph.lastPublishedAt = now;
+        const currentTimeMs = Math.max(0, player.currentTime * 1000);
+        const visemeWeights = graph.visemeSegments
+          ? getGuideVisemeWeights(graph.visemeSegments, currentTimeMs)
+          : undefined;
         onSpeechTimingChangeRef.current?.({
-          currentTimeMs: Math.max(0, player.currentTime * 1000),
+          currentTimeMs,
           updatedAtMs: now,
           cues: [],
           mouthOpen: estimateMouthOpenFromSamples(graph.samples),
+          ...(visemeWeights === undefined ? {} : { visemeWeights }),
         });
       }
       graph.frameId = requestAnimationFrame(graph.tick);
@@ -386,6 +395,22 @@ export default function VoiceOutput({ text, language, responseId = 'guide-respon
         const audioBlob = await synthesizeVoiceSpeech(text, apiLanguage(language), controller.signal);
         if (operation.current !== operationId) return;
         request.current = null;
+        let visemeSegments: Segment[] | null = null;
+        if (amplitudeContext && amplitudeContext.state !== 'closed') {
+          try {
+            const decodedAudio = await amplitudeContext.decodeAudioData(await audioBlob.arrayBuffer());
+            const model = await loadLocalVisemeModel();
+            visemeSegments = await analyzeAudioBufferForVisemes(
+              decodedAudio,
+              model,
+              () => operation.current !== operationId || controller.signal.aborted,
+            );
+          } catch {
+            // Keep playback available; the analyser below remains the local fallback.
+            visemeSegments = null;
+          }
+        }
+        if (operation.current !== operationId || controller.signal.aborted) return;
         const url = URL.createObjectURL(audioBlob);
         const player = new Audio(url);
         audioUrl.current = url;
@@ -400,7 +425,7 @@ export default function VoiceOutput({ text, language, responseId = 'guide-respon
           if (amplitudeContext && amplitudeContext.state !== 'closed') {
             const beginTracking = () => {
               if (operation.current !== operationId || audio.current !== player || player.paused) return;
-              startAmplitudeTracking(player, amplitudeContext);
+              startAmplitudeTracking(player, amplitudeContext, visemeSegments);
             };
             if (amplitudeContext.state === 'running') beginTracking();
             else void amplitudeContext.resume().then(beginTracking).catch(() => undefined);

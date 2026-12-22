@@ -1,0 +1,5 @@
+InterviewFlowAI Talking Avatar
+Upstream repository: https://github.com/interviewflowai/talking-avatar
+Pinned revision: 489c0b820b15498d2a0084ed477d11a5aadb8cd0
+Model SHA (Git blob): 6d0b41a53c3ed1b89632045b7c63dd788f2c18ca
+The accompanying source and model are distributed under the MIT License. See LICENSE.
