@@ -11,6 +11,7 @@ const PREVIEW_STATES: Array<{ state: GuidePresenceState; label: string }> = [
   { state: 'LISTENING', label: 'Listening' },
   { state: 'THINKING', label: 'Thinking' },
   { state: 'SPEAKING', label: 'Speaking' },
+  { state: 'ACTION_REQUIRED', label: 'Next step' },
   { state: 'CONFLICT', label: 'Conflict' },
   { state: 'SAFETY', label: 'Safety' },
 ];
@@ -31,7 +32,7 @@ export default function AvatarPreviewClient() {
   const [speechTiming, setSpeechTiming] = useState<AvatarSpeechTiming>();
 
   useEffect(() => {
-    if (state !== 'SPEAKING') return;
+    if (state !== 'SPEAKING' && state !== 'ACTION_REQUIRED') return;
 
     const startedAt = performance.now();
     const interval = window.setInterval(() => {
@@ -45,7 +46,7 @@ export default function AvatarPreviewClient() {
     return () => window.clearInterval(interval);
   }, [state]);
 
-  const speaking = state === 'SPEAKING';
+  const speaking = state === 'SPEAKING' || state === 'ACTION_REQUIRED';
 
   return (
     <main className="min-h-screen bg-[#080c13] px-4 py-8 text-slate-100 sm:px-8">
@@ -80,7 +81,7 @@ export default function AvatarPreviewClient() {
                 aria-pressed={state === nextState}
                 onClick={() => {
                   setState(nextState);
-                  if (nextState !== 'SPEAKING') setSpeechTiming(undefined);
+                  if (nextState !== 'SPEAKING' && nextState !== 'ACTION_REQUIRED') setSpeechTiming(undefined);
                 }}
                 className="min-h-10 rounded-full border border-white/15 px-4 text-sm font-medium text-slate-200 transition hover:border-[#d7b17c]/60 hover:bg-white/5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#d7b17c] aria-pressed:border-[#d7b17c] aria-pressed:bg-[#d7b17c]/10 aria-pressed:text-[#f5d8aa]"
               >

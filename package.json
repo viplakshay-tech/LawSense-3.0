@@ -13,7 +13,7 @@
     "test:advisory": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --experimental-strip-types --test tests/case-shell/legal-advisory-refresh.test.mjs",
     "test:session-restoration": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --experimental-strip-types --test tests/session-case-restoration.test.mjs",
     "test:avatar-selection": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --experimental-strip-types --test tests/guide/avatar-adapter-selection.test.mjs",
-    "test:avatar": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --experimental-strip-types --test tests/guide/avatar-adapter-selection.test.mjs tests/guide/avatar-model-config.test.mjs tests/guide/avatar-camera-framing.test.mjs",
+    "test:avatar": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --experimental-strip-types --test tests/guide/avatar-adapter-selection.test.mjs tests/guide/avatar-model-config.test.mjs tests/guide/avatar-camera-framing.test.mjs tests/guide/avatar-animation-selection.test.mjs",
     "validate:avatar-model": "node scripts/validate-avatar-model.mjs"
   },
   "dependencies": {

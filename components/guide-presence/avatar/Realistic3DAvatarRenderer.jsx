@@ -52,19 +52,27 @@ function disposeObject(root) {
 
 function desiredClipName(props) {
   const state = props.visualState;
-  if (props.speechState === 'speaking' || state === 'SPEAKING') return /talk.*gesture|gesture.*talk/i;
+  const speaking = props.speechState === 'speaking' || state === 'SPEAKING';
+  if (speaking) {
+    // Ordinary speech stays settled; the broader talk clip is reserved for an authored open-palm cue.
+    return props.gestureHint === 'open-palm'
+      ? /talk.*gesture|gesture.*talk/i
+      : /^talk(?!.*gesture)/i;
+  }
   if (state === 'THINKING' || state === 'UNCERTAIN') return /look|think|thought/i;
   if (state === 'LISTENING') return /listen|idle|stand/i;
+  if (props.gestureHint === 'review-document') return /look|think|thought/i;
   if (props.gestureHint === 'gentle-nod') return /nod|agree/i;
   return /idle|stand|breath/i;
 }
 
 function chooseAnimationClip(animations, props) {
   const wanted = desiredClipName(props);
+  const speaking = props.speechState === 'speaking' || props.visualState === 'SPEAKING';
+  const settledTalk = animations.find((candidate) => /^talk(?!.*gesture)/i.test(candidate.name));
+  const anyTalk = animations.find((candidate) => /talk|speak|conversation/i.test(candidate.name));
   return animations.find((candidate) => wanted.test(candidate.name))
-    ?? (props.speechState === 'speaking' || props.visualState === 'SPEAKING'
-      ? animations.find((candidate) => /talk|speak|conversation/i.test(candidate.name))
-      : null)
+    ?? (speaking ? settledTalk ?? anyTalk : null)
     ?? animations.find((candidate) => /idle|stand/i.test(candidate.name))
     ?? animations[0];
 }
@@ -121,6 +129,7 @@ export default function Realistic3DAvatarRenderer(props) {
     let contextLost = false;
     let visibilityChangeHandler;
     let intersectionObserver;
+    let lastFramingSignature = '';
     let pageVisible = typeof document === 'undefined' || document.visibilityState !== 'hidden';
     let inViewport = true;
 
@@ -234,11 +243,13 @@ export default function Realistic3DAvatarRenderer(props) {
         // The Guide is a consultation portrait, not a full-body character
         // viewer. Use a closer crop for compact/regular/hero surfaces while
         // retaining a model-bounds-based horizontal fit and safe depth margin.
-        const framing = getAvatarCameraFramingPreset(latestProps.current.size ?? 'regular');
+        const framingSize = latestProps.current.size ?? 'regular';
+        const framingGesture = latestProps.current.gestureHint ?? 'none';
+        const framing = getAvatarCameraFramingPreset(framingSize, framingGesture);
         const distance = calculateAvatarCameraDistance({
           aspect: camera.aspect,
           verticalFovDegrees: camera.fov,
-          objectWidth: modelSize.x * scale,
+          objectWidth: modelSize.x * scale * framing.objectWidthScale,
           objectHeight: framing.objectHeight,
           objectDepth: modelSize.z * scale,
           margin: framing.margin,
@@ -249,6 +260,7 @@ export default function Realistic3DAvatarRenderer(props) {
         camera.near = Math.max(0.01, distance * 0.02);
         camera.far = Math.max(20, distance + modelSize.y * scale + modelSize.z * scale + 5);
         camera.updateProjectionMatrix();
+        lastFramingSignature = `${framingSize}:${framingGesture}`;
       };
 
       updateCameraFraming();
@@ -314,6 +326,8 @@ export default function Realistic3DAvatarRenderer(props) {
         elapsed += delta;
 
         const current = latestProps.current;
+        const framingSignature = `${current.size ?? 'regular'}:${current.gestureHint ?? 'none'}`;
+        if (framingSignature !== lastFramingSignature) updateCameraFraming();
         const reducedMotion = Boolean(current.reducedMotion);
 
         if (headBone) {

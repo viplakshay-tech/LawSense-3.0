@@ -46,21 +46,33 @@ export interface AvatarCameraFramingPreset {
   objectHeight: number;
   /** World-space Y coordinate at the center of the portrait frame. */
   targetY: number;
+  /** Horizontal coverage as a fraction of the full model width. */
+  objectWidthScale: number;
   margin: number;
 }
 
 const AVATAR_CAMERA_PRESETS: Record<'compact' | 'regular' | 'hero', AvatarCameraFramingPreset> = {
   // Compact presence shows the face and shoulders, not the full character.
-  compact: { objectHeight: 0.58, targetY: 0.835, margin: 1.08 },
+  compact: { objectHeight: 0.58, targetY: 0.835, objectWidthScale: 0.94, margin: 1.08 },
   // Regular presence uses a clear head-and-shoulders consultation crop.
-  regular: { objectHeight: 0.78, targetY: 0.735, margin: 1.08 },
-  // Hero presence is a close bust portrait: face, shoulders and upper chest.
-  hero: { objectHeight: 0.9, targetY: 0.675, margin: 1.08 },
+  regular: { objectHeight: 0.78, targetY: 0.735, objectWidthScale: 0.9, margin: 1.08 },
+  // Hero is deliberately closer: the face should read clearly in a video-call sized portrait.
+  hero: { objectHeight: 0.82, targetY: 0.72, objectWidthScale: 0.82, margin: 1.06 },
 };
 
 /** Consultation framing presets, measured against the normalized 2.25 m rig. */
 export function getAvatarCameraFramingPreset(
   size: 'compact' | 'regular' | 'hero' = 'regular',
+  gestureHint: 'none' | 'gentle-nod' | 'open-palm' | 'review-document' | 'settle' = 'none',
 ): AvatarCameraFramingPreset {
-  return AVATAR_CAMERA_PRESETS[size];
+  const preset = AVATAR_CAMERA_PRESETS[size];
+  if (gestureHint !== 'open-palm') return preset;
+
+  // An explanatory open-palm gesture needs room for the hands; expand only for that authored cue.
+  return {
+    ...preset,
+    objectHeight: Math.max(preset.objectHeight, 1.08),
+    targetY: Math.max(0.55, preset.targetY - 0.06),
+    objectWidthScale: 1,
+  };
 }

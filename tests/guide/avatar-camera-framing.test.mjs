@@ -55,7 +55,9 @@ test('camera framing rejects invalid dimensions instead of creating an unusable 
 
 test('the 3D renderer applies model-bounds framing and recalculates it on resize', () => {
   assert.match(rendererSource, /calculateAvatarCameraDistance/);
-  assert.match(rendererSource, /objectWidth: modelSize\.x \* scale/);
+  assert.match(rendererSource, /objectWidth: modelSize\.x \* scale \* framing\.objectWidthScale/);
+  assert.match(rendererSource, /lastFramingSignature/);
+  assert.match(rendererSource, /framingGesture = latestProps\.current\.gestureHint/);
   assert.match(rendererSource, /objectHeight: framing\.objectHeight/);
   assert.match(rendererSource, /getAvatarCameraFramingPreset\(latestProps\.current\.size/);
   assert.match(rendererSource, /updateCameraFraming\(\)/);
@@ -71,6 +73,13 @@ test('consultation portrait presets zoom progressively from compact face to hero
   assert.ok(regular.objectHeight < hero.objectHeight);
   assert.ok(compact.targetY > regular.targetY);
   assert.ok(regular.targetY > hero.targetY);
+  assert.ok(hero.objectWidthScale < regular.objectWidthScale);
+  assert.equal(hero.objectWidthScale, 0.82);
+
+  const openPalm = getAvatarCameraFramingPreset('hero', 'open-palm');
+  assert.ok(openPalm.objectHeight > hero.objectHeight);
+  assert.ok(openPalm.objectWidthScale > hero.objectWidthScale);
+  assert.ok(openPalm.targetY < hero.targetY);
 
   for (const preset of [compact, regular, hero]) {
     assert.ok(Number.isFinite(preset.objectHeight) && preset.objectHeight > 0);

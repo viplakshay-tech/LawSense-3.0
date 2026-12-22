@@ -35,6 +35,11 @@ test('the gated 3D lawyer preview loads the local GLB and renders state changes'
   await expect(stage.locator('.ls-guide-3d-avatar__surface')).toHaveAttribute('data-ready', 'true');
   await page.screenshot({ path: 'test-results/guide-avatar-3d-speaking.png', fullPage: false });
 
+  await page.getByRole('button', { name: 'Next step' }).click();
+  await expect(stage.locator('.ls-guide-presence__presence')).toHaveAttribute('data-state', 'ACTION_REQUIRED');
+  await expect(stage.locator('.ls-guide-3d-avatar__surface')).toHaveAttribute('data-ready', 'true');
+  await page.screenshot({ path: 'test-results/guide-avatar-3d-open-palm.png', fullPage: false });
+
   await page.getByRole('button', { name: 'Ready' }).click();
   await expect(stage.locator('.ls-guide-presence__presence')).toHaveAttribute('data-state', 'IDLE');
 });

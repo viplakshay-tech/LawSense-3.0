@@ -147,7 +147,7 @@ export const GUIDE_PRESENTATION_CONTRACT = {
     expressionIntent: 'Show a clear, composed prompt without manufacturing urgency.',
     emotion: 'focused',
     attention: { gaze: 'camera', intent: 'Point attention to the recorded next step or action error.' },
-    headMovement: { behavior: 'Remain upright and still.', gestureHint: 'none' },
+    headMovement: { behavior: 'Use one restrained open-palm invitation while explaining the next step, then return to a settled pose.', gestureHint: 'open-palm' },
     listeningBehavior: 'Wait for the user to choose or dismiss the recorded action.',
     speakingBehavior: 'Explain only the supplied action or error text.',
     idleBehavior: 'Keep the required action visible without prompting repeatedly.',

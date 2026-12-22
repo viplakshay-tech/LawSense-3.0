@@ -14,6 +14,8 @@
 - The committed GLB measures approximately **7.55 MB (7.20 MiB)** and **54,388 triangles**. It contains one rigged skin with **164 joints**, **34 facial morph targets**, all **14 speech visemes**, and Idle, Talk, Talk with gestures and Look around clips.
 - `scripts/validate-avatar-model.mjs` validates the GLB v2 structure, skin, head rig, facial morphs, visemes, animation clips and separate licence. It warns above 60,000 triangles and fails above 80,000.
 - The 3D renderer maps Guide presence states, facial expression/blink morphs, gaze, animation clips, speech visemes, jaw fallback, interruption and WebGL/model-load fallback.
+- Default speaking now uses the settled Talk clip instead of continuously playing the more expansive Talk-with-gestures clip. An authored open-palm hint (used for a spoken next-step prompt) deliberately selects the gesture clip and temporarily widens the camera crop.
+- The hero consultation portrait uses tighter face-and-shoulder framing; it expands only while an open-palm gesture is active. Portrait framing continues to follow viewport changes and is tested across phone, square and desktop ratios.
 - The persistent compact Guide remains illustrated when the 3D feature flag is enabled, avoiding a second GLB/WebGL context alongside the main consultation portrait.
 - The renderer suspends its animation-frame loop while the browser tab is hidden or the avatar stage is outside the viewport, then resumes when it becomes visible again.
 - Camera framing is calculated from the actual GLB bounds and viewport aspect ratio. It recalculates on resize and has unit coverage for portrait phone, square workspace and wide desktop layouts.
@@ -22,7 +24,7 @@
 - The first Play action starts the local model fetch in parallel with TTS synthesis; decoded audio is then analysed in one-second yielding chunks before clip playback. The upstream project reports roughly 1% of clip duration for this analysis on its benchmark hardware; LawSense target-device latency still needs measurement.
 - The main Guide speech action now reads the case-scoped English/Hindi/Hinglish preference, sets the corresponding Indian English/Hindi locale, and selects a matching installed browser voice when available.
 - The separate response-playback control now uses the same English/Hindi/Hinglish locale mapping and shared language-matched voice-selection policy, including the same pitch setting for browser playback.
-- Browser word-boundary timing from that response-playback control is now forwarded into the hero consultation avatar; timing is cleared on pause, completion, interruption and playback failure. Local generated audio uses the separate amplitude-only jaw envelope; it still has no aligned phoneme/viseme timestamps.
+- Browser word-boundary timing from that response-playback control is now forwarded into the hero consultation avatar; timing is cleared on pause, completion, interruption and playback failure. Local generated audio uses the same-origin audio-to-viseme model; its English-trained output is approximate for Hindi/Hinglish, with the existing amplitude-based jaw fallback retained for failures.
 - Reduced-motion mode suppresses camera-independent avatar movement and uses a neutral idle pose. Text and the existing illustrated renderer remain available if WebGL/model loading fails.
 - Guide control-surface keyboard focus restoration waits for the destination page heading rather than focusing stale outgoing route content.
 - Microphone capture remains explicitly user-initiated; the camera remains off. Existing transcript review/confirmation and the Guide action allowlist are unchanged.
@@ -31,13 +33,13 @@
 
 Latest completed quality-gates run:
 
-- Run: [#51017938089](https://github.com/viplakshay-tech/LawSense-3.0/actions/runs/51017938089), on commit `7035f40cf644bd37bba7105f7571f8ceb856589b`.
+- Run: [#51019322377](https://github.com/viplakshay-tech/LawSense-3.0/actions/runs/51019322377), on commit `8e8e8d9dc7dd96e6be49397e4c962f69d3525727`.
 - **Frontend:** lint, Guide/voice/audio-viseme/avatar/advisory/session tests and production TypeScript build passed.
 - **Backend:** Python unit and integration tests passed.
 - **Android:** Capacitor sync and debug APK build passed.
-- **Playwright:** **39 passed, 1 skipped**. The skipped case requires the optional local Qwen/Ollama service. Desktop/mobile avatar rendering, local GLB/licence serving, failed-model fallback, WebGL-context-loss fallback, Guide text/voice journeys and case regressions passed.
+- **Playwright:** the latest browser journey suite passed, including desktop/mobile avatar rendering, local GLB/licence serving, failed-model fallback, WebGL-context-loss fallback, Guide text/voice journeys and case regressions. The optional Ollama-dependent journey remains separately skipped when that local service is unavailable.
 
-The browser run produced desktop idle and speaking screenshots in the `lawsense-browser-visual-qa` artifact. The neutral studio-lighting change reduces the pink/blue cast without adding render passes or geometry. The character itself remains stylized rather than photoreal.
+The browser run produced desktop idle and speaking screenshots in the `lawsense-browser-visual-qa` artifact. Visual review showed that the previous default speech clip used broad hand gestures even when the Guide presentation contract explicitly requested a settled pose; the renderer now reserves that animation for an authored open-palm cue. The character itself remains stylized rather than photoreal.
 
 The local viseme model parses and runs in the browser test harness; one second of synthetic audio analysis completed in about 98 ms on the CI runner. This is a unit-test observation, not a user-device benchmark. Browser word-boundary cues remain approximate; the local audio model is English-trained and nearest-shape mapping for Hindi/Hinglish is approximate. Actual timing, output continuity and mouth-shape quality require Windows/Android target-device review.
 
