@@ -103,12 +103,10 @@ export default function Realistic3DAvatarRenderer(props) {
     let mixer;
     let root;
     let headBone;
-    let headIsAnimated = false;
     let headAppliedX = 0;
     let headAppliedY = 0;
     let leftEyeBone;
     let rightEyeBone;
-    let eyesAreAnimated = false;
     let eyeAppliedX = 0;
     let eyeAppliedY = 0;
     let jawBone;
@@ -231,8 +229,6 @@ export default function Realistic3DAvatarRenderer(props) {
       });
 
       if (gltf.animations?.length) {
-        headIsAnimated = gltf.animations.some((clip) => clip.tracks.some((track) => /head/i.test(track.name)));
-        eyesAreAnimated = gltf.animations.some((clip) => clip.tracks.some((track) => /left.?eye|right.?eye/i.test(track.name)));
         mixer = new THREE.AnimationMixer(root);
         const clip = chooseAnimationClip(gltf.animations, latestProps.current);
         if (clip) {
@@ -268,6 +264,17 @@ export default function Realistic3DAvatarRenderer(props) {
 
         const current = latestProps.current;
         const reducedMotion = Boolean(current.reducedMotion);
+
+        if (headBone) {
+          headBone.rotation.x -= headAppliedX;
+          headBone.rotation.y -= headAppliedY;
+        }
+        for (const eyeBone of [leftEyeBone, rightEyeBone]) {
+          if (!eyeBone) continue;
+          eyeBone.rotation.x -= eyeAppliedX;
+          eyeBone.rotation.y -= eyeAppliedY;
+        }
+
         if (mixer) {
           mixer.update(delta);
           const nextClip = chooseAnimationClip(gltf.animations ?? [], current);
@@ -335,10 +342,6 @@ export default function Realistic3DAvatarRenderer(props) {
           const nod = !reducedMotion && current.gestureHint === 'gentle-nod'
             ? Math.sin(elapsed * 5.2) * 0.035
             : 0;
-          if (!headIsAnimated) {
-            headBone.rotation.x -= headAppliedX;
-            headBone.rotation.y -= headAppliedY;
-          }
           headAppliedX = gaze[1] * 0.1 + nod;
           headAppliedY = gaze[0] * 0.12;
           headBone.rotation.x += headAppliedX;
@@ -346,16 +349,6 @@ export default function Realistic3DAvatarRenderer(props) {
         }
 
         if (leftEyeBone || rightEyeBone) {
-          if (!eyesAreAnimated) {
-            if (leftEyeBone) {
-              leftEyeBone.rotation.x -= eyeAppliedX;
-              leftEyeBone.rotation.y -= eyeAppliedY;
-            }
-            if (rightEyeBone) {
-              rightEyeBone.rotation.x -= eyeAppliedX;
-              rightEyeBone.rotation.y -= eyeAppliedY;
-            }
-          }
           eyeAppliedX = reducedMotion ? 0 : gaze[1] * 0.14;
           eyeAppliedY = reducedMotion ? 0 : gaze[0] * 0.18;
           for (const eyeBone of [leftEyeBone, rightEyeBone]) {
