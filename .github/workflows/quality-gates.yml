@@ -107,6 +107,9 @@ jobs:
       - name: Test realistic 3D avatar renderer contract
         run: npm run test:avatar
 
+      - name: Validate generated avatar model and mobile geometry budget
+        run: npm run validate:avatar-model
+
       - name: Test Legal Advisory live refresh
         run: npm run test:advisory
 
