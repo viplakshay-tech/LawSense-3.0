@@ -74,7 +74,7 @@ test('consultation portrait presets zoom progressively from compact face to hero
   assert.ok(compact.targetY > regular.targetY);
   assert.ok(regular.targetY > hero.targetY);
   assert.ok(hero.objectWidthScale < regular.objectWidthScale);
-  assert.equal(hero.objectWidthScale, 0.82);
+  assert.equal(hero.objectWidthScale, 0.74);
 
   const openPalm = getAvatarCameraFramingPreset('hero', 'open-palm');
   assert.ok(openPalm.objectHeight > hero.objectHeight);
