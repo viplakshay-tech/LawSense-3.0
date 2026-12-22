@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { IllustratedAvatarRenderer } from './IllustratedAvatarRenderer';
 import { resolveAvatarModelUrl } from './model-config';
-import { calculateAvatarCameraDistance } from './camera-framing';
+import { calculateAvatarCameraDistance, getAvatarCameraFramingPreset } from './camera-framing';
 import './Realistic3DAvatarRenderer.css';
 
 const GAZE = {
@@ -217,17 +217,21 @@ export default function Realistic3DAvatarRenderer(props) {
         const nextHeight = Math.max(1, Math.floor(rect.height));
         camera.aspect = nextWidth / nextHeight;
 
+        // The Guide is a consultation portrait, not a full-body character
+        // viewer. Use a closer crop for compact/regular/hero surfaces while
+        // retaining a model-bounds-based horizontal fit and safe depth margin.
+        const framing = getAvatarCameraFramingPreset(latestProps.current.size ?? 'regular');
         const distance = calculateAvatarCameraDistance({
           aspect: camera.aspect,
           verticalFovDegrees: camera.fov,
           objectWidth: modelSize.x * scale,
-          objectHeight: modelSize.y * scale,
+          objectHeight: framing.objectHeight,
           objectDepth: modelSize.z * scale,
-          margin: 1.08,
+          margin: framing.margin,
         });
 
-        camera.position.set(0, 0.02, distance);
-        camera.lookAt(0, 0.02, 0);
+        camera.position.set(0, framing.targetY, distance);
+        camera.lookAt(0, framing.targetY, 0);
         camera.near = Math.max(0.01, distance * 0.02);
         camera.far = Math.max(20, distance + modelSize.y * scale + modelSize.z * scale + 5);
         camera.updateProjectionMatrix();
