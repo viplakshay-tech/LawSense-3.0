@@ -5,6 +5,8 @@ import type { ReactNode } from 'react';
 import { useRouter } from 'next/navigation';
 import { useCaseState } from '@/app/case/[id]/CaseStateProvider';
 import { OPEN_LEGAL_ADVISORY_EVENT } from '@/components/case-shell/legal-advisory-events';
+import type { AvatarSpeechTiming } from '@/components/guide-presence/avatar/types';
+import { createApproximateWordVisemeTiming } from '@/components/voice/conversation';
 import { createGuideActionBridge } from '@/components/guide-actions';
 import type {
   GuideActionAdapter,
@@ -36,6 +38,7 @@ export interface GuideRuntimeContextValue {
   presentation: ReturnType<typeof createGuidePresentation>;
   contextualMessage: GuideContextualMessage;
   messages: readonly GuideTranscriptEntry[];
+  speechTiming: AvatarSpeechTiming | null;
   actionRunning: boolean;
   dispatch: (event: GuideEvent) => GuideRuntimeResult;
   interruptSpeech: () => void;
@@ -139,6 +142,7 @@ export function GuideRuntimeProvider({ caseId, children }: { caseId: string; chi
   const [controller] = useState<GuideRuntimeController>(() => createGuideRuntime());
   const [snapshot, setSnapshot] = useState(() => controller.getSnapshot());
   const [messages, setMessages] = useState<GuideTranscriptEntry[]>([]);
+  const [speechTiming, setSpeechTiming] = useState<AvatarSpeechTiming | null>(null);
   const [actionRunning, setActionRunning] = useState(false);
   const activeUtterance = useRef<SpeechSynthesisUtterance | null>(null);
   const settleSpeech = useRef<(() => void) | null>(null);
@@ -162,6 +166,7 @@ export function GuideRuntimeProvider({ caseId, children }: { caseId: string; chi
   const stopSpeechPlayback = useCallback((): boolean => {
     if (!activeUtterance.current) return false;
     activeUtterance.current = null;
+    setSpeechTiming(null);
     speechWasInterrupted.current = true;
     const settle = settleSpeech.current;
     settleSpeech.current = null;
@@ -300,6 +305,7 @@ export function GuideRuntimeProvider({ caseId, children }: { caseId: string; chi
             settled = true;
             activeUtterance.current = null;
             settleSpeech.current = null;
+            setSpeechTiming(null);
             dispatch({ type: 'GUIDE_SPEECH_ENDED' });
             if (error) reject(error);
             else resolve();
@@ -311,7 +317,20 @@ export function GuideRuntimeProvider({ caseId, children }: { caseId: string; chi
             settled = true;
             resolve();
           };
-          utterance.onstart = () => dispatch({ type: 'GUIDE_SPEECH_STARTED' });
+          utterance.onstart = () => {
+            setSpeechTiming(null);
+            dispatch({ type: 'GUIDE_SPEECH_STARTED' });
+          };
+          utterance.onboundary = (event) => {
+            if (activeUtterance.current !== utterance) return;
+            const timing = createApproximateWordVisemeTiming(
+              text,
+              event.charIndex,
+              event.elapsedTime * 1000,
+              performance.now(),
+            );
+            if (timing) setSpeechTiming(timing);
+          };
           utterance.onend = () => finish();
           utterance.onerror = (event) => {
             if (event.error === 'canceled' || event.error === 'interrupted') {
@@ -319,6 +338,7 @@ export function GuideRuntimeProvider({ caseId, children }: { caseId: string; chi
               speechWasInterrupted.current = true;
               activeUtterance.current = null;
               settleSpeech.current = null;
+              setSpeechTiming(null);
               dispatch({ type: 'GUIDE_SPEECH_INTERRUPTED' });
               if (!settled) {
                 settled = true;
@@ -408,12 +428,13 @@ export function GuideRuntimeProvider({ caseId, children }: { caseId: string; chi
     presentation,
     contextualMessage,
     messages,
+    speechTiming,
     actionRunning,
     dispatch,
     interruptSpeech,
     runAction,
     dismissError,
-  }), [actionRunning, contextualMessage, dismissError, dispatch, interruptSpeech, messages, presentation, runAction, snapshot]);
+  }), [actionRunning, contextualMessage, dismissError, dispatch, interruptSpeech, messages, presentation, runAction, snapshot, speechTiming]);
 
   return <GuideRuntimeContext.Provider value={value}>{children}</GuideRuntimeContext.Provider>;
 }
