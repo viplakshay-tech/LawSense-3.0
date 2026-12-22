@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Loader2, Pause, Play, RotateCcw, Volume2, X } from 'lucide-react';
 import type { GuideVoiceEvent } from '@/components/guide-runtime/voice-adapter/events';
 import { getVoiceProviderAvailability, synthesizeVoiceSpeech } from '@/lib/api';
+import { resolveGuideSpeechLanguage, selectGuideSpeechVoice } from './conversation';
 
 type OutputState = 'checking' | 'ready' | 'starting' | 'speaking' | 'paused' | 'unavailable' | 'error';
 type OutputMode = 'local' | 'browser' | 'unavailable';
@@ -23,8 +24,7 @@ interface VoiceOutputProps {
 }
 
 function speechLanguage(language: string | null | undefined): string {
-  if (language === 'english') return 'en-IN';
-  return 'hi-IN';
+  return resolveGuideSpeechLanguage(apiLanguage(language)).locale;
 }
 
 function apiLanguage(language: string | null | undefined): 'english' | 'hindi' | 'hinglish' {
@@ -155,10 +155,11 @@ export default function VoiceOutput({ text, language, responseId = 'guide-respon
     if (!browserAvailable()) return false;
     const synthesis = window.speechSynthesis;
     const nextUtterance = new SpeechSynthesisUtterance(text);
-    nextUtterance.lang = speechLanguage(language);
+    const speechSettings = resolveGuideSpeechLanguage(apiLanguage(language));
+    nextUtterance.lang = speechSettings.locale;
     nextUtterance.rate = 0.96;
-    const preferredPrefix = nextUtterance.lang.toLowerCase().slice(0, 2);
-    const matchingVoice = voices.find((voice) => voice.lang.toLowerCase().startsWith(preferredPrefix));
+    nextUtterance.pitch = 1.02;
+    const matchingVoice = selectGuideSpeechVoice(voices, speechSettings.voiceLanguage);
     if (matchingVoice) nextUtterance.voice = matchingVoice;
     nextUtterance.onstart = () => {
       if (operation.current !== operationId || utterance.current !== nextUtterance) return;

@@ -31,6 +31,7 @@ const persistentLegalAdvisorySource = await readFile(new URL('../../components/c
 const guideSessionSource = await readFile(new URL('../../lib/guide-session.ts', import.meta.url), 'utf8');
 const guideApiSource = await readFile(new URL('../../lib/api.ts', import.meta.url), 'utf8');
 const voiceConversationSource = await readFile(new URL('../../components/voice/GuideConversation.tsx', import.meta.url), 'utf8');
+const voiceOutputSource = await readFile(new URL('../../components/voice/VoiceOutput.tsx', import.meta.url), 'utf8');
 const guideControlSurfaceSource = await readFile(new URL('../../components/guide-presence/GuideControlSurface.tsx', import.meta.url), 'utf8');
 const persistentLegalAdvisory = await readFile(new URL('../../components/case-shell/PersistentLegalAdvisory.tsx', import.meta.url), 'utf8');
 const guideModelStatusBanner = await readFile(new URL('../../components/guide-presence/GuideModelStatusBanner.tsx', import.meta.url), 'utf8');
@@ -105,6 +106,13 @@ test('the main Guide speech adapter follows the case-scoped English, Hindi and H
   assert.match(guideRuntimeProvider, /getGuideSessionSnapshot\(caseId\)\.language/);
   assert.match(guideRuntimeProvider, /utterance\.lang = speechSettings\.locale/);
   assert.match(guideRuntimeProvider, /selectGuideSpeechVoice\(/);
+});
+
+test('separate response playback shares the Guide language locale and voice-selection policy', () => {
+  assert.match(voiceOutputSource, /resolveGuideSpeechLanguage\\(apiLanguage\\(language\\)\\)/);
+  assert.match(voiceOutputSource, /nextUtterance\\.lang = speechSettings\\.locale/);
+  assert.match(voiceOutputSource, /selectGuideSpeechVoice\\(voices, speechSettings\\.voiceLanguage\\)/);
+  assert.match(voiceOutputSource, /nextUtterance\\.pitch = 1\\.02/);
 });
 
 test('spoken follow-ups repeat the received words and existing open question without legal claims', () => {

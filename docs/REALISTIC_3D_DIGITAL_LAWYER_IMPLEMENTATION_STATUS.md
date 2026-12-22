@@ -19,23 +19,26 @@
 - Camera framing is calculated from the actual GLB bounds and viewport aspect ratio. It recalculates on resize and has unit coverage for portrait phone, square workspace and wide desktop layouts.
 - Browser speech word-boundary events create **approximate** viseme timing in the shared Guide Runtime. Timing is passed to the main Guide workspace and compact persistent Guide presence, as well as the existing dedicated voice surface. Timing is cleared on interruption/end.
 - The main Guide speech action now reads the case-scoped English/Hindi/Hinglish preference, sets the corresponding Indian English/Hindi locale, and selects a matching installed browser voice when available.
+- The separate response-playback control now uses the same English/Hindi/Hinglish locale mapping and shared language-matched voice-selection policy, including the same pitch setting for browser playback.
 - Reduced-motion mode suppresses camera-independent avatar movement and uses a neutral idle pose. Text and the existing illustrated renderer remain available if WebGL/model loading fails.
 - Guide control-surface keyboard focus restoration waits for the destination page heading rather than focusing stale outgoing route content.
 - Microphone capture remains explicitly user-initiated; the camera remains off. Existing transcript review/confirmation and the Guide action allowlist are unchanged.
 
 ## Verification
 
-Latest fully completed quality-gates run before the context-loss hardening commit:
+Latest completed quality-gates run:
 
-- Run: [#51008279207](https://github.com/viplakshay-tech/LawSense-3.0/actions/runs/51008279207), on commit `7114856561e97494913a0da4d8114a3c2ca32d3b`.
-- **Frontend:** lint, unit/regression/avatar tests and production build passed.
+- Run: [#51009365593](https://github.com/viplakshay-tech/LawSense-3.0/actions/runs/51009365593), on commit `ac17fa473acf83a9ee95c51e6f329663c6fa8527`.
+- **Frontend:** lint, Guide/voice/avatar tests and production build passed.
 - **Backend:** Python unit and integration tests passed.
 - **Android:** Capacitor sync and debug APK build passed.
-- **Playwright:** **37 passed, 1 skipped**. The skipped test requires an optional local Qwen/Ollama service. The local GLB/licence smoke test, desktop idle/speaking render, narrow 390px mobile viewport, and Guide voice/text journeys passed.
+- **Playwright:** **39 passed, 1 skipped**. The skipped test requires an optional local Qwen/Ollama service. Desktop preview, mobile portrait, local GLB/licence serving, failed-model fallback, WebGL-context-loss fallback and Guide voice/text journeys passed.
 
-The run produced desktop idle and speaking screenshots in the `lawsense-browser-visual-qa` artifact. Visual inspection confirms a coherent rigged character, visible state-driven gesture change and usable portrait framing. The current asset is still stylized rather than photo-real; this is a visual-quality gap, not a CI failure. Keep 3D opt-in pending character refinement and target-device review.
+The run produced desktop idle and speaking screenshots in the `lawsense-browser-visual-qa` artifact. Visual review confirms a coherent rigged character, state-driven pose changes and usable portrait framing. The current asset remains stylized rather than photo-real; this is a visual-quality gap, not a CI failure.
 
-The current change adds explicit render-loop suspension on WebGL context loss and browser fallback tests for both context loss and local GLB fetch failure. Those new tests are awaiting the next CI run.
+Browser SpeechSynthesis word-boundary cues are still approximate rather than phoneme-accurate. The local generated-audio playback path provides audio playback events but no aligned phoneme/viseme timestamps in the current provider contract. Amplitude-driven mouth movement could be a useful fallback, but it must be identified as amplitude-driven rather than phoneme-accurate lip-sync.
+
+The voice-selection consistency update now aligns the separate response-playback control with the main Guide language and browser-voice policy. That update is awaiting its own CI run.
 
 ## Remaining release gates
 
