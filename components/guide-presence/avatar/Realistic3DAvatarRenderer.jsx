@@ -276,13 +276,26 @@ export default function Realistic3DAvatarRenderer(props) {
         }
 
         if (mixer) {
-          mixer.update(delta);
-          const nextClip = chooseAnimationClip(gltf.animations ?? [], current);
+          const availableAnimations = gltf.animations ?? [];
+          const nextClip = reducedMotion
+            ? availableAnimations.find((candidate) => /idle|stand/i.test(candidate.name)) ?? availableAnimations[0]
+            : chooseAnimationClip(availableAnimations, current);
+          let actionChanged = false;
+
           if (nextClip && activeAction?.getClip().name !== nextClip.name) {
             const nextAction = mixer.clipAction(nextClip);
             nextAction.reset().play();
-            if (activeAction) nextAction.crossFadeFrom(activeAction, 0.28, true);
+            if (activeAction) nextAction.crossFadeFrom(activeAction, reducedMotion ? 0 : 0.28, true);
             activeAction = nextAction;
+            actionChanged = true;
+          }
+
+          // Reduced-motion mode holds a neutral idle pose. Speech mouth movement
+          // remains available below so the spoken response is still perceivable.
+          if (reducedMotion) {
+            if (actionChanged) mixer.update(0);
+          } else {
+            mixer.update(delta);
           }
         }
 
@@ -342,8 +355,8 @@ export default function Realistic3DAvatarRenderer(props) {
           const nod = !reducedMotion && current.gestureHint === 'gentle-nod'
             ? Math.sin(elapsed * 5.2) * 0.035
             : 0;
-          headAppliedX = gaze[1] * 0.1 + nod;
-          headAppliedY = gaze[0] * 0.12;
+          headAppliedX = reducedMotion ? 0 : gaze[1] * 0.1 + nod;
+          headAppliedY = reducedMotion ? 0 : gaze[0] * 0.12;
           headBone.rotation.x += headAppliedX;
           headBone.rotation.y += headAppliedY;
         }
