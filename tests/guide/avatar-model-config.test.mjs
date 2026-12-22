@@ -99,4 +99,5 @@ test('internal preview can compare a second same-origin GLB without changing the
   assert.match(renderer, /props\.modelUrl \?\? configuredModelUrl/);
   assert.match(renderer, /readyModelUrl === modelUrl/);
   assert.match(renderer, /setReadyModelUrl\(modelUrl\)/);
+  assert.ok(renderer.indexOf("const modelUrl = resolveAvatarModelUrl") < renderer.indexOf("const ready = readyModelUrl === modelUrl"));
 });
