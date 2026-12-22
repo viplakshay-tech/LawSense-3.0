@@ -109,10 +109,10 @@ test('the main Guide speech adapter follows the case-scoped English, Hindi and H
 });
 
 test('separate response playback shares the Guide language locale and voice-selection policy', () => {
-  assert.match(voiceOutputSource, /resolveGuideSpeechLanguage\\(apiLanguage\\(language\\)\\)/);
-  assert.match(voiceOutputSource, /nextUtterance\\.lang = speechSettings\\.locale/);
-  assert.match(voiceOutputSource, /selectGuideSpeechVoice\\(voices, speechSettings\\.voiceLanguage\\)/);
-  assert.match(voiceOutputSource, /nextUtterance\\.pitch = 1\\.02/);
+  assert.match(voiceOutputSource, /resolveGuideSpeechLanguage\(apiLanguage\(language\)\)/);
+  assert.match(voiceOutputSource, /nextUtterance\.lang = speechSettings\.locale/);
+  assert.match(voiceOutputSource, /selectGuideSpeechVoice\(voices, speechSettings\.voiceLanguage\)/);
+  assert.match(voiceOutputSource, /nextUtterance\.pitch = 1\.02/);
 });
 
 test('spoken follow-ups repeat the received words and existing open question without legal claims', () => {
