@@ -41,6 +41,7 @@ test('3D runtime is client-only and falls back to the illustrated Guide', () => 
   assert.match(renderer, /three\/addons\/loaders\/GLTFLoader\.js/);
   assert.match(renderer, /IllustratedAvatarRenderer/);
   assert.match(renderer, /webglcontextlost/);
+  assert.match(renderer, /pageVisible = document\.visibilityState !== 'hidden';\s*document\.addEventListener\('visibilitychange'/);
   assert.match(renderer, /document\.addEventListener\('visibilitychange'/);
   assert.match(renderer, /document\.removeEventListener\('visibilitychange'/);
   assert.match(renderer, /if \(!pageVisible && frameId\)[\s\S]*?cancelAnimationFrame\(frameId\)/);
