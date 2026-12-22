@@ -1,0 +1,40 @@
+import { expect, test } from '@playwright/test';
+
+test('the gated 3D lawyer preview loads the local GLB and renders state changes', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  const modelResponse = page.waitForResponse((response) =>
+    response.url().endsWith('/models/lawsense-guide.glb') && response.request().method() === 'GET',
+  );
+
+  await page.goto('/dev/avatar-preview');
+  await expect(page.getByRole('heading', { name: 'Realistic 3D lawyer preview' })).toBeVisible();
+
+  const response = await modelResponse;
+  expect(response.ok()).toBe(true);
+
+  const stage = page.getByTestId('avatar-preview-stage');
+  const renderer = stage.locator('.ls-guide-3d-avatar__surface');
+  await expect(renderer).toHaveAttribute('data-ready', 'true', { timeout: 45_000 });
+
+  const canvas = renderer.locator('canvas.ls-guide-3d-avatar__canvas');
+  await expect(canvas).toBeVisible();
+  const canvasSize = await canvas.evaluate((element: HTMLCanvasElement) => ({
+    width: element.width,
+    height: element.height,
+  }));
+  expect(canvasSize.width).toBeGreaterThan(100);
+  expect(canvasSize.height).toBeGreaterThan(100);
+
+  await page.screenshot({ path: 'test-results/guide-avatar-3d-idle.png', fullPage: false });
+
+  await page.getByRole('button', { name: 'Listening' }).click();
+  await expect(stage.locator('.ls-guide-presence__presence')).toHaveAttribute('data-state', 'LISTENING');
+
+  await page.getByRole('button', { name: 'Speaking' }).click();
+  await expect(stage.locator('.ls-guide-presence__presence')).toHaveAttribute('data-state', 'SPEAKING');
+  await expect(stage.locator('.ls-guide-3d-avatar__surface')).toHaveAttribute('data-ready', 'true');
+  await page.screenshot({ path: 'test-results/guide-avatar-3d-speaking.png', fullPage: false });
+
+  await page.getByRole('button', { name: 'Ready' }).click();
+  await expect(stage.locator('.ls-guide-presence__presence')).toHaveAttribute('data-state', 'IDLE');
+});
