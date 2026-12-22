@@ -81,6 +81,21 @@ jobs:
             cp "${previews[0]}" avatar-review/lawsense-guide-preview.png
           fi
 
+      - name: Download pinned Rocketbox Sophia comparison asset and notices
+        shell: bash
+        env:
+          ROCKETBOX_SOURCE_SHA: "2fd9ec82fbe1613d40ae38aadcca3f410725f740"
+        run: |
+          set -euo pipefail
+          base="https://raw.githubusercontent.com/memoriesrohit/avatar-studio/${ROCKETBOX_SOURCE_SHA}"
+          curl --fail --location --silent --show-error "${base}/models/sophia_formal.glb" --output public/models/lawsense-guide-rocketbox-sophia.glb
+          curl --fail --location --silent --show-error "${base}/LICENSE" --output public/models/AVATAR_STUDIO_LICENSE.txt
+          curl --fail --location --silent --show-error "${base}/THIRD_PARTY_NOTICES.md" --output public/models/ROCKETBOX_THIRD_PARTY_NOTICES.txt
+          actual_size="$(wc -c < public/models/lawsense-guide-rocketbox-sophia.glb | tr -d ' ')"
+          test "${actual_size}" = "11097332"
+          grep -q "Microsoft Rocketbox Avatar Library" public/models/ROCKETBOX_THIRD_PARTY_NOTICES.txt
+          echo "Pinned Rocketbox Sophia asset staged (${actual_size} bytes)."
+
       - name: Validate the exported avatar
         run: npm run validate:avatar-model
 
@@ -102,7 +117,7 @@ jobs:
           set -euo pipefail
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add public/models/lawsense-guide.glb public/models/ARA3D_LICENSE.txt public/models/params.json
+          git add public/models/lawsense-guide.glb public/models/ARA3D_LICENSE.txt public/models/params.json public/models/lawsense-guide-rocketbox-sophia.glb public/models/AVATAR_STUDIO_LICENSE.txt public/models/ROCKETBOX_THIRD_PARTY_NOTICES.txt
           if git diff --cached --quiet; then
             echo "Generated avatar is unchanged; no commit is required."
           else
