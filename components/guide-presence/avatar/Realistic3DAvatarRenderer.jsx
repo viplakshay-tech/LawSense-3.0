@@ -70,8 +70,11 @@ function chooseAnimationClip(animations, props) {
 
 function visemeFor(props) {
   if (props.speechState !== 'speaking' || !props.speechTiming) return null;
-  const time = props.speechTiming.currentTimeMs;
-  const cue = props.speechTiming.cues?.find((item) =>
+  const timing = props.speechTiming;
+  const time = timing.updatedAtMs === undefined
+    ? timing.currentTimeMs
+    : timing.currentTimeMs + Math.max(0, performance.now() - timing.updatedAtMs);
+  const cue = timing.cues?.find((item) =>
     time >= item.startMs && time < item.startMs + item.durationMs,
   );
   return cue?.viseme ?? null;
