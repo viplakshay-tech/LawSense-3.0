@@ -1,6 +1,89 @@
 import type { GuideAction } from '@/components/guide-runtime/types';
 import type { GuideActionName } from '@/lib/api';
 
+import type { AvatarSpeechTiming, AvatarViseme } from '@/components/guide-presence/avatar/types';
+
+const LATIN_VISEMES: Readonly<Record<string, AvatarViseme>> = {
+  a: 'A', e: 'E', i: 'I', o: 'O', u: 'U',
+  m: 'M', b: 'M', p: 'M',
+  f: 'FV', v: 'FV',
+  l: 'L', r: 'RR', n: 'NN',
+  s: 'SS', z: 'SS',
+  t: 'DD', d: 'DD',
+  k: 'KK', g: 'KK', c: 'KK', q: 'KK',
+  j: 'CH', x: 'KK',
+};
+
+const DEVANAGARI_VISEMES: Readonly<Record<string, AvatarViseme>> = {
+  अ: 'A', आ: 'A', ा: 'A',
+  इ: 'I', ई: 'I', ि: 'I', ी: 'I',
+  उ: 'U', ऊ: 'U', ु: 'U', ू: 'U',
+  ए: 'E', ऐ: 'E', े: 'E', ै: 'E',
+  ओ: 'O', औ: 'O', ो: 'O', ौ: 'O',
+  म: 'M', ब: 'M', प: 'M',
+  फ: 'FV', व: 'FV',
+  ल: 'L', न: 'NN', ण: 'NN',
+  र: 'RR',
+  स: 'SS',
+  च: 'CH', छ: 'CH', ज: 'CH', झ: 'CH', श: 'CH', ष: 'CH',
+  क: 'KK', ख: 'KK', ग: 'KK', घ: 'KK',
+  थ: 'TH', ठ: 'TH', ध: 'DD', द: 'DD', ट: 'DD', त: 'DD', ड: 'DD',
+};
+
+function wordVisemes(word: string): AvatarViseme[] {
+  const source = word.toLocaleLowerCase();
+  const result: AvatarViseme[] = [];
+  const digraphs: Readonly<Record<string, AvatarViseme>> = {
+    th: 'TH', ch: 'CH', sh: 'CH', ph: 'FV', kh: 'KK',
+  };
+
+  for (let index = 0; index < source.length;) {
+    const pair = source.slice(index, index + 2);
+    if (digraphs[pair]) {
+      result.push(digraphs[pair]);
+      index += 2;
+      continue;
+    }
+
+    const character = source[index];
+    const viseme = LATIN_VISEMES[character] ?? DEVANAGARI_VISEMES[character];
+    if (viseme) result.push(viseme);
+    index += 1;
+  }
+
+  return result;
+}
+
+/**
+ * Creates approximate word-level viseme cues from browser speech-boundary events.
+ * SpeechSynthesis exposes word boundaries, not phoneme timings, so these cues are
+ * a presentation approximation and must not be described as phoneme-accurate.
+ */
+export function createApproximateWordVisemeTiming(
+  text: string,
+  charIndex: number,
+  elapsedTimeMs: number,
+  updatedAtMs: number,
+): AvatarSpeechTiming | null {
+  if (!Number.isFinite(charIndex) || charIndex < 0 || charIndex >= text.length) return null;
+  if (!Number.isFinite(elapsedTimeMs) || elapsedTimeMs < 0 || !Number.isFinite(updatedAtMs)) return null;
+
+  const word = text.slice(charIndex).match(/^[\\p{L}\\p{M}]+/u)?.[0];
+  if (!word) return null;
+
+  const visemes = wordVisemes(word);
+  if (visemes.length === 0) return null;
+
+  const stepMs = Math.max(55, Math.min(90, 450 / visemes.length));
+  const cues = visemes.map((viseme, index) => ({
+    startMs: elapsedTimeMs + index * stepMs,
+    durationMs: stepMs * 1.35,
+    viseme,
+  }));
+
+  return { currentTimeMs: elapsedTimeMs, updatedAtMs, cues };
+}
+
 export type GuideConversationLanguage = 'English' | 'Hindi' | 'Hinglish';
 export type GuideConversationStatus =
   | 'idle'
