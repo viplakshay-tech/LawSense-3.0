@@ -21,7 +21,7 @@ test('the open-palm animation is reserved for the deliberate next-step presentat
 });
 
 test('hero framing is tighter for conversation and widens during open-palm gestures', () => {
-  assert.match(camera, /hero: \{ objectHeight: 0\.82, targetY: 0\.72, objectWidthScale: 0\.82/);
+  assert.match(camera, /hero: \{ objectHeight: 0\.74, targetY: 0\.6, objectWidthScale: 0\.74/);
   assert.match(camera, /if \(gestureHint !== 'open-palm'\) return preset/);
   assert.match(camera, /objectWidthScale: 1/);
   assert.match(renderer, /objectWidth: modelSize\.x \* scale \* framing\.objectWidthScale/);
