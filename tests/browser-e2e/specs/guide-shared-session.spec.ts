@@ -1,13 +1,7 @@
-import { expect, test, type Route } from '@playwright/test';
+import { expect, test } from '@playwright/test';
+import { fulfillIsolatedApiRoute } from '../isolated-api-route';
 
 const initialStatement = 'My employer has not paid the agreed salary for two months.';
-
-async function fetchFromIsolatedApi(route: Route) {
-  const target = new URL(route.request().url());
-  target.port = '8001';
-  target.pathname = target.pathname.replace(/^\/api(?=\/|$)/, '');
-  return route.fetch({ url: target.toString() });
-}
 
 async function enterCase(page: import('@playwright/test').Page): Promise<string> {
   await page.goto('/');
@@ -33,8 +27,7 @@ test('Guide text and voice modes share the same case-scoped conversation across 
       });
       return;
     }
-    const response = await fetchFromIsolatedApi(route);
-    await route.fulfill({ response });
+    await fulfillIsolatedApiRoute(route);
   });
 
   const caseId = await enterCase(page);
@@ -75,8 +68,7 @@ test('dedicated Guide workspace has an inline text conversation that continues i
       });
       return;
     }
-    const response = await fetchFromIsolatedApi(route);
-    await route.fulfill({ response });
+    await fulfillIsolatedApiRoute(route);
   });
 
   const caseId = await enterCase(page);
