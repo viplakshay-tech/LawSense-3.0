@@ -88,6 +88,7 @@ function matAdd(y: Float32Array, W: Float32Array, x: Float32Array, outs: number,
 }
 
 export class VisemeStream {
+  private readonly m: VisemeModel;
   private readonly window: Float32Array;
   private readonly filters: Float32Array;
   private readonly frame: Float32Array; // ring of the last WIN samples
@@ -101,7 +102,8 @@ export class VisemeStream {
   private y: Float32Array;
   private readonly logits: Float32Array;
 
-  constructor(private readonly m: VisemeModel) {
+  constructor(m: VisemeModel) {
+    this.m = m;
     const { WIN, NFFT, N_MELS, channels, kernel, dilations, classes } = m;
     this.window = Float32Array.from({ length: WIN }, (_, n) => 0.5 - 0.5 * Math.cos((2 * Math.PI * n) / WIN));
     this.filters = melFilterbank(m);

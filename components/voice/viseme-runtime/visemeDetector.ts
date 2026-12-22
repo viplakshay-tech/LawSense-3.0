@@ -12,6 +12,10 @@ const PP = 21;
 
 /** Audio at any sample rate in, viseme changes out, timed from `startMs` (the time of the first sample pushed). */
 export class VisemeDetector {
+  private readonly model: VisemeModel;
+  private readonly inRate: number;
+  private readonly startMs: number;
+  private readonly onViseme: (event: VisemeEvent) => void;
   private readonly resampler: Resampler;
   private readonly stream: VisemeStream;
   private frames = 0;
@@ -20,11 +24,15 @@ export class VisemeDetector {
   private candidateRun = 0;
 
   constructor(
-    private readonly model: VisemeModel,
-    private readonly inRate: number,
-    private readonly startMs: number,
-    private readonly onViseme: (event: VisemeEvent) => void,
+    model: VisemeModel,
+    inRate: number,
+    startMs: number,
+    onViseme: (event: VisemeEvent) => void,
   ) {
+    this.model = model;
+    this.inRate = inRate;
+    this.startMs = startMs;
+    this.onViseme = onViseme;
     this.resampler = new Resampler(inRate, model.SR);
     this.stream = new VisemeStream(model);
   }
