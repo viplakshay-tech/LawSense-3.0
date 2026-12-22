@@ -35,13 +35,14 @@ export const realistic3dAvatarAdapter: AvatarAdapter = {
  * The 3D presentation remains opt-in until an approved local GLB asset has
  * been added. Missing WebGL/model support is handled inside the 3D renderer.
  */
-export function getConfiguredAvatarAdapter(): AvatarAdapter {
+export function getConfiguredAvatarAdapter(size?: AvatarSurfaceProps['size']): AvatarAdapter {
   const requestedMode = process.env.NEXT_PUBLIC_LAWSENSE_AVATAR_RENDERER === 'realistic-3d'
     ? 'realistic-3d'
     : 'illustrated';
 
   return selectAvatarAdapter({
     mode: requestedMode,
+    size,
     realistic3dAdapter: realistic3dAvatarAdapter,
     fallbackAdapter: illustratedAvatarAdapter,
   }).adapter;
@@ -52,6 +53,6 @@ export function AvatarSurface({
   adapter,
   ...props
 }: AvatarSurfaceProps & { adapter?: AvatarAdapter }) {
-  const Renderer = (adapter ?? getConfiguredAvatarAdapter()).Surface;
+  const Renderer = (adapter ?? getConfiguredAvatarAdapter(props.size)).Surface;
   return <Renderer {...props} />;
 }
