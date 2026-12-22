@@ -428,6 +428,9 @@ export default function Realistic3DAvatarRenderer(props) {
         }
         scheduleFrame();
       };
+      // Re-read visibility after the asynchronous model load. The tab may
+      // have become visible before this listener could be installed.
+      pageVisible = document.visibilityState !== 'hidden';
       document.addEventListener('visibilitychange', visibilityChangeHandler);
       scheduleFrame();
     };
