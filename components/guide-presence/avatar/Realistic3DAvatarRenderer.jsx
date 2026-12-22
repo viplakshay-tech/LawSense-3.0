@@ -99,8 +99,6 @@ export default function Realistic3DAvatarRenderer(props) {
     let headBone;
     let jawBone;
     let jawBaseX = 0;
-    let headBaseX = 0;
-    let headBaseY = 0;
     let activeAction;
     let lastFrame = 0;
     let elapsed = 0;
@@ -204,8 +202,6 @@ export default function Realistic3DAvatarRenderer(props) {
           const name = node.name.toLowerCase();
           if (!headBone && /^head$/i.test(name)) {
             headBone = node;
-            headBaseX = node.rotation.x;
-            headBaseY = node.rotation.y;
           }
           if (!jawBone && /(jaw|mandible)/i.test(name)) {
             jawBone = node;
@@ -311,8 +307,8 @@ export default function Realistic3DAvatarRenderer(props) {
           const nod = !reducedMotion && current.gestureHint === 'gentle-nod'
             ? Math.sin(elapsed * 5.2) * 0.035
             : 0;
-          headBone.rotation.x = headBaseX + gaze[1] * 0.1 + nod;
-          headBone.rotation.y = headBaseY + gaze[0] * 0.12;
+          headBone.rotation.x += gaze[1] * 0.1 + nod;
+          headBone.rotation.y += gaze[0] * 0.12;
         }
 
         if (!reducedMotion && !mixer && root) {
