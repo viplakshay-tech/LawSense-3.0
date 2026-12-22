@@ -63,3 +63,8 @@ Do not set `NEXT_PUBLIC_LAWSENSE_AVATAR_RENDERER=realistic-3d` in a public deplo
 The internal-only visual preview now includes a locally hosted Rocketbox Sophia formal GLB derived from Avatar Studio and Microsoft Rocketbox assets. It is 11,097,332 bytes, approximately 14,682 triangles, has 52 ARKit blendshapes across four facial meshes, a skinned head/jaw/eye rig, and 13 baked motion clips.
 
 The candidate is not the production default. Its larger transfer size, face/material realism, expression quality and performance on lower-end devices still require visual and device review. The Ara character remains the default until a measured comparison justifies a change. Runtime loading is same-origin; both MIT license notices are included alongside the asset.
+
+
+## Comparison asset provenance
+
+The locally hosted Sophia GLB is pinned to Avatar Studio commit `2fd9ec82fbe1613d40ae38aadcca3f410725f740`, source file `models/sophia_formal.glb` (Git blob `6301b282f68fd1f95f2e461313666647db3cd56a`). The download workflow verifies its exact 11,097,332-byte size before it is committed. The Avatar Studio MIT license and Microsoft Rocketbox MIT third-party notice are stored as separate files beside the GLB. No third-party runtime URL is used.

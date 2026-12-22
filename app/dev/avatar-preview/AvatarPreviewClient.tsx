@@ -112,7 +112,7 @@ export default function AvatarPreviewClient() {
             <button type="button" aria-pressed={avatarModel === 'ara'} onClick={() => { setAvatarModel('ara'); setState('IDLE'); setSpeechTiming(undefined); }} className="min-h-10 rounded-full border border-white/15 px-4 text-sm font-medium text-slate-200 transition hover:border-[#d7b17c]/60 hover:bg-white/5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#d7b17c] aria-pressed:border-[#d7b17c] aria-pressed:bg-[#d7b17c]/10 aria-pressed:text-[#f5d8aa]">Ara 3D avatar</button>
             <button type="button" aria-pressed={avatarModel === 'rocketbox'} onClick={() => { setAvatarModel('rocketbox'); setState('IDLE'); setSpeechTiming(undefined); }} className="min-h-10 rounded-full border border-white/15 px-4 text-sm font-medium text-slate-200 transition hover:border-[#d7b17c]/60 hover:bg-white/5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#d7b17c] aria-pressed:border-[#d7b17c] aria-pressed:bg-[#d7b17c]/10 aria-pressed:text-[#f5d8aa]">Rocketbox Sophia</button>
           </div>
-          <p className="text-center text-xs text-slate-500" role="status">Asset: {avatarModel === 'ara' ? 'Ara 3D Gen — 14 Oculus visemes' : 'Rocketbox Sophia — 52 ARKit facial shapes'}</p>
+          <p className="text-center text-xs text-slate-500" role="status">Asset: {avatarModel === 'ara' ? 'Ara 3D Gen — 7.55 MB · 14 Oculus visemes' : 'Rocketbox Sophia — 11.10 MB · 52 ARKit facial shapes'}</p>
           <div className="flex flex-wrap items-center justify-center gap-2" role="group" aria-label="Avatar preview states">
             {PREVIEW_STATES.map(({ state: nextState, label }) => (
               <button

@@ -126,6 +126,15 @@ test('the gated Guide preview plays local TTS and loads its same-origin viseme m
   await expect(stage.locator('.ls-guide-3d-avatar__surface')).toHaveAttribute('data-ready', 'true', { timeout: 45_000 });
   await expect(page.getByText('Ready · local speech')).toBeVisible({ timeout: 10_000 });
 
+  const rocketboxModelResponsePromise = page.waitForResponse((response) =>
+    response.url().endsWith('/models/lawsense-guide-rocketbox-sophia.glb') && response.request().method() === 'GET',
+  );
+  await page.getByRole('button', { name: 'Rocketbox Sophia' }).click();
+  const rocketboxModelResponse = await rocketboxModelResponsePromise;
+  expect(rocketboxModelResponse.ok()).toBe(true);
+  expect((await rocketboxModelResponse.body()).byteLength).toBe(11_097_332);
+  await expect(stage.locator('.ls-guide-3d-avatar__surface')).toHaveAttribute('data-ready', 'true', { timeout: 45_000 });
+
   await page.getByRole('button', { name: 'Play response' }).click();
   const response = await modelResponse;
   expect(response.ok()).toBe(true);

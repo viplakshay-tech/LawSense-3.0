@@ -68,3 +68,8 @@ The current Capacitor APK remains a development connection shell that uses a com
 ## Rocketbox comparison asset
 
 A local Rocketbox Sophia formal GLB is available in the internal preview for side-by-side evaluation. It has 52 ARKit facial blendshapes, a `mixamorig:Head` skeleton joint, and 13 motion clips. The renderer supports its ARKit mouth shapes and head-bone naming. The Ara model remains the default while visual realism, expressions, 11.1 MB transfer size and mobile performance are reviewed.
+
+
+## Visual/voice comparison status
+
+The internal preview includes Rocketbox Sophia as a secondary same-origin GLB. The browser check loads both assets, records idle/speaking screenshots, switches back to Ara, and plays the synthetic local TTS response while Sophia is active to verify same-origin viseme-model loading against the 52 ARKit targets. This is software/browser coverage only; visual acceptance and low-end device performance still require review. Ara remains the default asset.
