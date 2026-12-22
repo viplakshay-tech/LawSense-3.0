@@ -69,11 +69,11 @@ test('3D runtime is client-only and falls back to the illustrated Guide', () => 
 });
 
 test('3D portrait uses a neutral three-light studio rig without an environment-map cost', () => {
-  assert.match(renderer, /new THREE\.HemisphereLight\(0xf7f5f0, 0x514a43, 1\.4\)/);
-  assert.match(renderer, /new THREE\.DirectionalLight\(0xfff4ea, 2\.0\)/);
-  assert.match(renderer, /new THREE\.DirectionalLight\(0xdfe6ef, 0\.65\)/);
-  assert.match(renderer, /new THREE\.DirectionalLight\(0xfff8f1, 0\.72\)/);
-  assert.match(renderer, /renderer\.toneMappingExposure = 1\.0/);
+  assert.match(renderer, /new THREE\.HemisphereLight\(0xf4f6ff, 0x4a5364, 1\.65\)/);
+  assert.match(renderer, /new THREE\.DirectionalLight\(0xffead9, 2\.35\)/);
+  assert.match(renderer, /new THREE\.DirectionalLight\(0xd7e8ff, 0\.9\)/);
+  assert.match(renderer, /new THREE\.DirectionalLight\(0x9fc8df, 0\.95\)/);
+  assert.match(renderer, /renderer\.toneMappingExposure = 1\.08/);
   assert.doesNotMatch(renderer, /PMREMGenerator|RoomEnvironment/);
 });
 
