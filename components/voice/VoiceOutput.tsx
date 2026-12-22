@@ -3,8 +3,9 @@
 import { useEffect, useRef, useState } from 'react';
 import { Loader2, Pause, Play, RotateCcw, Volume2, X } from 'lucide-react';
 import type { GuideVoiceEvent } from '@/components/guide-runtime/voice-adapter/events';
+import type { AvatarSpeechTiming } from '@/components/guide-presence/avatar/types';
 import { getVoiceProviderAvailability, synthesizeVoiceSpeech } from '@/lib/api';
-import { resolveGuideSpeechLanguage, selectGuideSpeechVoice } from './conversation';
+import { createApproximateWordVisemeTiming, resolveGuideSpeechLanguage, selectGuideSpeechVoice } from './conversation';
 
 type OutputState = 'checking' | 'ready' | 'starting' | 'speaking' | 'paused' | 'unavailable' | 'error';
 type OutputMode = 'local' | 'browser' | 'unavailable';
@@ -21,6 +22,7 @@ interface VoiceOutputProps {
   language?: string | null;
   responseId?: string;
   onEvent?: (event: GuideVoiceEvent) => void;
+  onSpeechTimingChange?: (timing: AvatarSpeechTiming | null) => void;
 }
 
 function apiLanguage(language: string | null | undefined): 'english' | 'hindi' | 'hinglish' {
@@ -28,7 +30,7 @@ function apiLanguage(language: string | null | undefined): 'english' | 'hindi' |
   return 'hindi';
 }
 
-export default function VoiceOutput({ text, language, responseId = 'guide-response', onEvent }: VoiceOutputProps) {
+export default function VoiceOutput({ text, language, responseId = 'guide-response', onEvent, onSpeechTimingChange }: VoiceOutputProps) {
   const utterance = useRef<SpeechSynthesisUtterance | null>(null);
   const audio = useRef<HTMLAudioElement | null>(null);
   const audioUrl = useRef<string | null>(null);
@@ -36,6 +38,7 @@ export default function VoiceOutput({ text, language, responseId = 'guide-respon
   const operation = useRef(0);
   const startTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const onEventRef = useRef(onEvent);
+  const onSpeechTimingChangeRef = useRef(onSpeechTimingChange);
   const [state, setState] = useState<OutputState>('checking');
   const [mode, setMode] = useState<OutputMode>('unavailable');
   const [activeMode, setActiveMode] = useState<OutputMode>('unavailable');
@@ -46,6 +49,10 @@ export default function VoiceOutput({ text, language, responseId = 'guide-respon
   useEffect(() => {
     onEventRef.current = onEvent;
   }, [onEvent]);
+
+  useEffect(() => {
+    onSpeechTimingChangeRef.current = onSpeechTimingChange;
+  }, [onSpeechTimingChange]);
 
   const emit = (event: PlaybackEventInput) => {
     onEventRef.current?.({ ...event, responseId } as GuideVoiceEvent);
@@ -126,6 +133,7 @@ export default function VoiceOutput({ text, language, responseId = 'guide-respon
       synthesis?.removeEventListener('voiceschanged', refreshVoices);
       clearStartTimer();
       if (utterance.current || audio.current) emit({ type: 'speech_cancelled' });
+      onSpeechTimingChangeRef.current?.(null);
       synthesis?.cancel();
       utterance.current = null;
       releaseAudio();
@@ -136,6 +144,7 @@ export default function VoiceOutput({ text, language, responseId = 'guide-respon
 
   const cancel = () => {
     operation.current += 1;
+    onSpeechTimingChangeRef.current?.(null);
     request.current?.abort();
     request.current = null;
     clearStartTimer();
@@ -160,23 +169,37 @@ export default function VoiceOutput({ text, language, responseId = 'guide-respon
     nextUtterance.onstart = () => {
       if (operation.current !== operationId || utterance.current !== nextUtterance) return;
       clearStartTimer();
+      onSpeechTimingChangeRef.current?.(null);
       setActiveMode('browser');
       setState('speaking');
       emit({ type: 'speech_started' });
     };
+    nextUtterance.onboundary = (event: SpeechSynthesisEvent) => {
+      if (operation.current !== operationId || utterance.current !== nextUtterance) return;
+      const timing = createApproximateWordVisemeTiming(
+        text,
+        event.charIndex,
+        event.elapsedTime * 1000,
+        performance.now(),
+      );
+      if (timing) onSpeechTimingChangeRef.current?.(timing);
+    };
     nextUtterance.onpause = () => {
       if (operation.current !== operationId || utterance.current !== nextUtterance) return;
       setState('paused');
+      onSpeechTimingChangeRef.current?.(null);
       emit({ type: 'speech_paused' });
     };
     nextUtterance.onresume = () => {
       if (operation.current !== operationId || utterance.current !== nextUtterance) return;
       setState('speaking');
+      onSpeechTimingChangeRef.current?.(null);
       emit({ type: 'speech_started' });
     };
     nextUtterance.onend = () => {
       if (operation.current !== operationId || utterance.current !== nextUtterance) return;
       clearStartTimer();
+      onSpeechTimingChangeRef.current?.(null);
       utterance.current = null;
       setState('ready');
       emit({ type: 'speech_finished' });
@@ -184,6 +207,7 @@ export default function VoiceOutput({ text, language, responseId = 'guide-respon
     nextUtterance.onerror = (event) => {
       if (operation.current !== operationId || utterance.current !== nextUtterance) return;
       clearStartTimer();
+      onSpeechTimingChangeRef.current?.(null);
       utterance.current = null;
       if (event.error === 'canceled' || event.error === 'interrupted') {
         setState('ready');
@@ -202,6 +226,7 @@ export default function VoiceOutput({ text, language, responseId = 'guide-respon
     startTimer.current = setTimeout(() => {
       if (operation.current === operationId && utterance.current === nextUtterance) {
         synthesis.cancel();
+        onSpeechTimingChangeRef.current?.(null);
         utterance.current = null;
         const detail = 'Speech did not start. Try again or read the response below.';
         setError(detail);
@@ -223,6 +248,7 @@ export default function VoiceOutput({ text, language, responseId = 'guide-respon
     utterance.current = null;
     releaseAudio();
     setError(null);
+    onSpeechTimingChangeRef.current?.(null);
 
     if (mode === 'local') {
       const controller = new AbortController();
@@ -240,23 +266,27 @@ export default function VoiceOutput({ text, language, responseId = 'guide-respon
         player.onplay = () => {
           if (operation.current !== operationId || audio.current !== player) return;
           setActiveMode('local');
+          onSpeechTimingChangeRef.current?.(null);
           setState('speaking');
           emit({ type: 'speech_started' });
         };
         player.onpause = () => {
           if (operation.current !== operationId || audio.current !== player || player.ended) return;
           setState('paused');
+          onSpeechTimingChangeRef.current?.(null);
           emit({ type: 'speech_paused' });
         };
         player.onended = () => {
           if (operation.current !== operationId || audio.current !== player) return;
           releaseAudio();
+          onSpeechTimingChangeRef.current?.(null);
           setState('ready');
           emit({ type: 'speech_finished' });
         };
         player.onerror = () => {
           if (operation.current !== operationId || audio.current !== player) return;
           releaseAudio();
+          onSpeechTimingChangeRef.current?.(null);
           const detail = 'Local speech audio could not be played.';
           if (speakInBrowser(operationId)) {
             setError(`${detail} Using your browser voice instead.`);

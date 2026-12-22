@@ -585,6 +585,7 @@ export default function VoiceCaseClient({ id }: { id: string }) {
               language={guideResponse.language}
               responseId={guideResponse.id}
               onEvent={emitVoiceEvent}
+              onSpeechTimingChange={setSpeechTiming}
             />
           )}
             </section>

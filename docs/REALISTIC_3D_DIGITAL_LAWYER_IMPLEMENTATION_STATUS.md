@@ -20,6 +20,7 @@
 - Browser speech word-boundary events create **approximate** viseme timing in the shared Guide Runtime. Timing is passed to the main Guide workspace and compact persistent Guide presence, as well as the existing dedicated voice surface. Timing is cleared on interruption/end.
 - The main Guide speech action now reads the case-scoped English/Hindi/Hinglish preference, sets the corresponding Indian English/Hindi locale, and selects a matching installed browser voice when available.
 - The separate response-playback control now uses the same English/Hindi/Hinglish locale mapping and shared language-matched voice-selection policy, including the same pitch setting for browser playback.
+- Browser word-boundary timing from that response-playback control is now forwarded into the hero consultation avatar; timing is cleared on pause, completion, interruption and playback failure. Local generated audio still uses the renderer's restrained jaw fallback because it has no aligned phoneme/viseme timestamps.
 - Reduced-motion mode suppresses camera-independent avatar movement and uses a neutral idle pose. Text and the existing illustrated renderer remain available if WebGL/model loading fails.
 - Guide control-surface keyboard focus restoration waits for the destination page heading rather than focusing stale outgoing route content.
 - Microphone capture remains explicitly user-initiated; the camera remains off. Existing transcript review/confirmation and the Guide action allowlist are unchanged.
@@ -38,7 +39,7 @@ The run produced desktop idle and speaking screenshots in the `lawsense-browser-
 
 Browser SpeechSynthesis word-boundary cues are still approximate rather than phoneme-accurate. The local generated-audio playback path provides audio playback events but no aligned phoneme/viseme timestamps in the current provider contract. Amplitude-driven mouth movement could be a useful fallback, but it must be identified as amplitude-driven rather than phoneme-accurate lip-sync.
 
-The voice-selection consistency update now aligns the separate response-playback control with the main Guide language and browser-voice policy. That update is awaiting its own CI run.
+The response-playback avatar timing integration is in this branch head and awaits the next full CI run.
 
 ## Remaining release gates
 

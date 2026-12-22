@@ -32,6 +32,7 @@ const guideSessionSource = await readFile(new URL('../../lib/guide-session.ts', 
 const guideApiSource = await readFile(new URL('../../lib/api.ts', import.meta.url), 'utf8');
 const voiceConversationSource = await readFile(new URL('../../components/voice/GuideConversation.tsx', import.meta.url), 'utf8');
 const voiceOutputSource = await readFile(new URL('../../components/voice/VoiceOutput.tsx', import.meta.url), 'utf8');
+const voiceCaseClientSource = await readFile(new URL('../../app/case/[id]/voice/VoiceCaseClient.tsx', import.meta.url), 'utf8');
 const guideControlSurfaceSource = await readFile(new URL('../../components/guide-presence/GuideControlSurface.tsx', import.meta.url), 'utf8');
 const persistentLegalAdvisory = await readFile(new URL('../../components/case-shell/PersistentLegalAdvisory.tsx', import.meta.url), 'utf8');
 const guideModelStatusBanner = await readFile(new URL('../../components/guide-presence/GuideModelStatusBanner.tsx', import.meta.url), 'utf8');
@@ -113,6 +114,15 @@ test('separate response playback shares the Guide language locale and voice-sele
   assert.match(voiceOutputSource, /nextUtterance\.lang = speechSettings\.locale/);
   assert.match(voiceOutputSource, /selectGuideSpeechVoice\(voices, speechSettings\.voiceLanguage\)/);
   assert.match(voiceOutputSource, /nextUtterance\.pitch = 1\.02/);
+});
+
+test('response playback forwards browser word-boundary visemes into the live consultation avatar', () => {
+  assert.match(voiceOutputSource, /onSpeechTimingChange\\?: \(timing: AvatarSpeechTiming \| null\) => void/);
+  assert.match(voiceOutputSource, /nextUtterance\.onboundary = \(event: SpeechSynthesisEvent\)/);
+  assert.match(voiceOutputSource, /createApproximateWordVisemeTiming\(/);
+  assert.match(voiceOutputSource, /onSpeechTimingChangeRef\.current\?\.\(timing\)/);
+  assert.match(voiceCaseClientSource, /onSpeechTimingChange=\{setSpeechTiming\}/);
+  assert.match(voiceCaseClientSource, /speechTiming=\{speechTiming \?\? undefined\}/);
 });
 
 test('spoken follow-ups repeat the received words and existing open question without legal claims', () => {
