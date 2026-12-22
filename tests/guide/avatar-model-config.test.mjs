@@ -57,6 +57,7 @@ test('character parameter file requests a rigged professional avatar with facial
   assert.equal(character.params.faceShapes, true);
   assert.equal(character.params.speechShapes, true);
   assert.equal(character.params.animations, true);
-  assert.equal(character.params.outfit, 'female_elegantsuit01');
-});
+  assert.equal(character.params.outfit, 'toigo_female_double-breasted_suit');
+  assert.equal(character.params.hair, 'toigo_blunt_bob');
+  assert.equal(character.params.carry, 'none');
 });
