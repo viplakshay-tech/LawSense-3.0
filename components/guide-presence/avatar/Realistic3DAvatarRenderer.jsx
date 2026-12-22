@@ -106,6 +106,11 @@ export default function Realistic3DAvatarRenderer(props) {
     let headIsAnimated = false;
     let headAppliedX = 0;
     let headAppliedY = 0;
+    let leftEyeBone;
+    let rightEyeBone;
+    let eyesAreAnimated = false;
+    let eyeAppliedX = 0;
+    let eyeAppliedY = 0;
     let jawBone;
     let jawBaseX = 0;
     let activeAction;
@@ -144,8 +149,8 @@ export default function Realistic3DAvatarRenderer(props) {
       const width = Math.max(1, Math.floor(bounds.width));
       const height = Math.max(1, Math.floor(bounds.height));
       const camera = new THREE.PerspectiveCamera(36, width / height, 0.1, 100);
-      camera.position.set(0, 0.16, 2.8);
-      camera.lookAt(0, 0.16, 0);
+      camera.position.set(0, 0.2, 3);
+      camera.lookAt(0, 0.2, 0);
 
       scene.add(new THREE.HemisphereLight(0xf0f4ff, 0x34303a, 1.35));
 
@@ -212,6 +217,8 @@ export default function Realistic3DAvatarRenderer(props) {
           if (!headBone && /^head$/i.test(name)) {
             headBone = node;
           }
+          if (!leftEyeBone && /(left.?eye|eye.?l)$/i.test(name)) leftEyeBone = node;
+          if (!rightEyeBone && /(right.?eye|eye.?r)$/i.test(name)) rightEyeBone = node;
           if (!jawBone && /(jaw|mandible)/i.test(name)) {
             jawBone = node;
             jawBaseX = node.rotation.x;
@@ -225,6 +232,7 @@ export default function Realistic3DAvatarRenderer(props) {
 
       if (gltf.animations?.length) {
         headIsAnimated = gltf.animations.some((clip) => clip.tracks.some((track) => /head/i.test(track.name)));
+        eyesAreAnimated = gltf.animations.some((clip) => clip.tracks.some((track) => /left.?eye|right.?eye/i.test(track.name)));
         mixer = new THREE.AnimationMixer(root);
         const clip = chooseAnimationClip(gltf.animations, latestProps.current);
         if (clip) {
@@ -293,6 +301,16 @@ export default function Realistic3DAvatarRenderer(props) {
               targetWeight = current.expression === 'warm' || current.emotion === 'reassuring' ? 0.22 : 0;
             } else if (/mouthfrown|frown|sad/i.test(name)) {
               targetWeight = current.expression === 'concerned' || current.emotion === 'concerned' ? 0.12 : 0;
+            } else if (/browdown/i.test(name)) {
+              targetWeight = current.expression === 'concerned' || current.expression === 'uncertain' ? 0.14 : 0;
+            } else if (/browinnerup/i.test(name)) {
+              targetWeight = current.expression === 'curious' || current.expression === 'thoughtful' ? 0.12 : 0;
+            } else if (/browouterup/i.test(name)) {
+              targetWeight = current.expression === 'curious' ? 0.1 : 0;
+            } else if (/eyewide/i.test(name)) {
+              targetWeight = current.expression === 'attentive' || current.expression === 'curious' ? 0.08 : 0;
+            } else if (/eyesquint/i.test(name)) {
+              targetWeight = current.expression === 'thoughtful' || current.expression === 'concerned' ? 0.06 : 0;
             }
 
             if (patterns?.some((pattern) => pattern.test(name))) {
@@ -311,9 +329,9 @@ export default function Realistic3DAvatarRenderer(props) {
           jawBone.rotation.x = jawBaseX - jawTarget;
         }
 
+        const target = current.gazeTarget;
+        const gaze = typeof target === 'string' ? (GAZE[target] || [0, 0]) : [target.x || 0, target.y || 0];
         if (headBone) {
-          const target = current.gazeTarget;
-          const gaze = typeof target === 'string' ? (GAZE[target] || [0, 0]) : [target.x || 0, target.y || 0];
           const nod = !reducedMotion && current.gestureHint === 'gentle-nod'
             ? Math.sin(elapsed * 5.2) * 0.035
             : 0;
@@ -325,6 +343,26 @@ export default function Realistic3DAvatarRenderer(props) {
           headAppliedY = gaze[0] * 0.12;
           headBone.rotation.x += headAppliedX;
           headBone.rotation.y += headAppliedY;
+        }
+
+        if (leftEyeBone || rightEyeBone) {
+          if (!eyesAreAnimated) {
+            if (leftEyeBone) {
+              leftEyeBone.rotation.x -= eyeAppliedX;
+              leftEyeBone.rotation.y -= eyeAppliedY;
+            }
+            if (rightEyeBone) {
+              rightEyeBone.rotation.x -= eyeAppliedX;
+              rightEyeBone.rotation.y -= eyeAppliedY;
+            }
+          }
+          eyeAppliedX = reducedMotion ? 0 : gaze[1] * 0.14;
+          eyeAppliedY = reducedMotion ? 0 : gaze[0] * 0.18;
+          for (const eyeBone of [leftEyeBone, rightEyeBone]) {
+            if (!eyeBone) continue;
+            eyeBone.rotation.x += eyeAppliedX;
+            eyeBone.rotation.y += eyeAppliedY;
+          }
         }
 
         if (!reducedMotion && !mixer && root) {
