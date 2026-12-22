@@ -8,6 +8,7 @@ import { guideVoiceSnapshotForEvent } from '../../components/guide-runtime/voice
 import {
   createGuideConversationResponse,
   createApproximateWordVisemeTiming,
+  resolveGuideSpeechLanguage,
   guideConversationPresentation,
   selectGuideSpeechVoice,
   resolveGuideActionProposal,
@@ -95,6 +96,15 @@ test('speech output prefers an available feminine language voice and falls back 
   assert.equal(selectGuideSpeechVoice(availableVoices, 'English'), availableVoices[2]);
   assert.equal(selectGuideSpeechVoice([{ name: 'System default', lang: 'hi-IN', default: true }], 'Hindi')?.name, 'System default');
   assert.equal(selectGuideSpeechVoice([{ name: 'English voice', lang: 'en-IN', default: true }], 'Hindi'), undefined);
+});
+
+test('the main Guide speech adapter follows the case-scoped English, Hindi and Hinglish preference', () => {
+  assert.deepEqual(resolveGuideSpeechLanguage('english'), { locale: 'en-IN', voiceLanguage: 'English' });
+  assert.deepEqual(resolveGuideSpeechLanguage('hindi'), { locale: 'hi-IN', voiceLanguage: 'Hindi' });
+  assert.deepEqual(resolveGuideSpeechLanguage('hinglish'), { locale: 'hi-IN', voiceLanguage: 'Hinglish' });
+  assert.match(guideRuntimeProvider, /getGuideSessionSnapshot\(caseId\)\.language/);
+  assert.match(guideRuntimeProvider, /utterance\.lang = speechSettings\.locale/);
+  assert.match(guideRuntimeProvider, /selectGuideSpeechVoice\(/);
 });
 
 test('spoken follow-ups repeat the received words and existing open question without legal claims', () => {
