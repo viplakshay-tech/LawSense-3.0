@@ -23,6 +23,9 @@ export default defineConfig({
     ...devices['Desktop Chrome'],
     baseURL: webUrl,
     viewport: { width: 1365, height: 900 },
+    // CI only: opt into Chromium's software WebGL path for the trusted local
+    // first-party preview route; production browsers use their normal GPU policy.
+    launchOptions: { args: ['--enable-unsafe-swiftshader'] },
     trace: 'retain-on-failure',
     screenshot: 'only-on-failure',
     video: 'retain-on-failure',
