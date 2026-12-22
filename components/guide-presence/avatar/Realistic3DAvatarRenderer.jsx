@@ -264,7 +264,9 @@ export default function Realistic3DAvatarRenderer(props) {
       root.traverse((node) => {
         if (node.isBone) {
           const name = node.name.toLowerCase();
-          if (!headBone && /(^|:)head$/i.test(name)) {\n            headBone = node;\n          }
+          if (!headBone && /(^|:)head$/i.test(name)) {
+            headBone = node;
+          }
           if (!leftEyeBone && /(left.?eye|eye.?l)$/i.test(name)) leftEyeBone = node;
           if (!rightEyeBone && /(right.?eye|eye.?r)$/i.test(name)) rightEyeBone = node;
           if (!jawBone && /(jaw|mandible)/i.test(name)) {
