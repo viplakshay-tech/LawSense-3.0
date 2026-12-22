@@ -4,7 +4,7 @@ import process from 'node:process';
 
 const modelsDirectory = resolve(process.cwd(), 'public', 'models');
 const modelPath = join(modelsDirectory, 'lawsense-guide.glb');
-const licenseCandidates = ['LICENSE.txt', 'LICENSE', 'license.txt', 'license'];
+const licenseCandidates = ['ARA3D_LICENSE.txt', 'LICENSE.txt', 'LICENSE', 'license.txt', 'license'];
 
 function fail(message) {
   console.error(`[avatar-model] ERROR: ${message}`);
@@ -42,7 +42,7 @@ async function main() {
 
   let document;
   try {
-    document = JSON.parse(model.subarray(20, 20 + jsonChunkLength).toString('utf8').replace(/\\0+$/, '').trim());
+    document = JSON.parse(model.subarray(20, 20 + jsonChunkLength).toString('utf8').replace(/\0+$/, '').trim());
   } catch {
     fail('The GLB JSON chunk could not be parsed.');
     return;
