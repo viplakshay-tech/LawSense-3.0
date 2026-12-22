@@ -19,7 +19,7 @@ test('the realistic Guide model, licence and regeneration parameters are served 
 
   const licence = await licenceResponse.text();
   expect(licence).toMatch(/CC0 1\.0/i);
-  expect(licence).toMatch(/CMU Graphics Lab Motion Capture Database/i);
+  expect(licence).toMatch(/CMU Graphics Lab Motion Capture\s+Database/i);
 
   const parameters = await parametersResponse.json() as {
     kind: string;
