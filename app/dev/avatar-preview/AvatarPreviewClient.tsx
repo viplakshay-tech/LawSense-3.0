@@ -5,6 +5,8 @@ import { GuidePresence } from '@/components/guide-presence';
 import type { GuidePresenceState } from '@/components/guide-presence';
 import { realistic3dAvatarAdapter } from '@/components/guide-presence/avatar/AvatarSurface';
 import type { AvatarSpeechTiming } from '@/components/guide-presence/avatar/types';
+import VoiceOutput from '@/components/voice/VoiceOutput';
+import type { GuideVoiceEvent } from '@/components/guide-runtime/voice-adapter/events';
 
 const PREVIEW_STATES: Array<{ state: GuidePresenceState; label: string }> = [
   { state: 'IDLE', label: 'Ready' },
@@ -30,9 +32,10 @@ const SPEECH_CUES: AvatarSpeechTiming['cues'] = [
 export default function AvatarPreviewClient() {
   const [state, setState] = useState<GuidePresenceState>('IDLE');
   const [speechTiming, setSpeechTiming] = useState<AvatarSpeechTiming>();
+  const [localPlaybackActive, setLocalPlaybackActive] = useState(false);
 
   useEffect(() => {
-    if (state !== 'SPEAKING' && state !== 'ACTION_REQUIRED') return;
+    if (localPlaybackActive || (state !== 'SPEAKING' && state !== 'ACTION_REQUIRED')) return;
 
     const startedAt = performance.now();
     const interval = window.setInterval(() => {
@@ -44,9 +47,38 @@ export default function AvatarPreviewClient() {
       });
     }, 80);
     return () => window.clearInterval(interval);
-  }, [state]);
+  }, [state, localPlaybackActive]);
 
   const speaking = state === 'SPEAKING' || state === 'ACTION_REQUIRED';
+
+  const handlePlaybackEvent = (event: GuideVoiceEvent) => {
+    if (event.type === 'speech_started') {
+      setLocalPlaybackActive(true);
+      setState('SPEAKING');
+      return;
+    }
+    if (event.type === 'speech_paused') {
+      setState('IDLE');
+      setSpeechTiming(undefined);
+      return;
+    }
+    if (
+      event.type === 'speech_finished'
+      || event.type === 'speech_cancelled'
+      || event.type === 'speech_failed'
+      || event.type === 'speech_unavailable'
+    ) {
+      setLocalPlaybackActive(false);
+      setState('IDLE');
+      setSpeechTiming(undefined);
+    }
+  };
+
+  const speechSignalKind = speechTiming?.visemeWeights !== undefined
+    ? 'viseme-model'
+    : typeof speechTiming?.mouthOpen === 'number'
+      ? 'rms-fallback'
+      : 'none';
 
   return (
     <main className="min-h-screen bg-[#080c13] px-4 py-8 text-slate-100 sm:px-8">
@@ -92,6 +124,24 @@ export default function AvatarPreviewClient() {
           <p className="text-center text-xs text-slate-500" role="status" aria-live="polite">
             Current preview state: {state}. WebGL failure should leave the illustrated Guide fallback visible.
           </p>
+
+          <section className="rounded-2xl border border-white/10 bg-black/20 p-3 sm:p-5" aria-label="Local voice and viseme QA">
+            <p className="mb-2 text-xs font-semibold uppercase tracking-[0.16em] text-slate-400">Local voice · viseme QA</p>
+            <VoiceOutput
+              text="Hello, I am your LawSense Guide. I will explain the next step clearly."
+              language="english"
+              responseId="avatar-preview-local-audio"
+              onEvent={handlePlaybackEvent}
+              onSpeechTimingChange={setSpeechTiming}
+            />
+            <p
+              className="mt-2 text-xs text-slate-500"
+              data-testid="avatar-preview-speech-signal"
+              data-source={speechSignalKind}
+            >
+              Audio mouth signal: {speechSignalKind}
+            </p>
+          </section>
         </section>
       </div>
     </main>
