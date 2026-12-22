@@ -118,6 +118,7 @@ export default function Realistic3DAvatarRenderer(props) {
     let resizeObserver;
     let loadedRoot;
     let contextLostHandler;
+    let contextLost = false;
     let visibilityChangeHandler;
     let intersectionObserver;
     let pageVisible = typeof document === 'undefined' || document.visibilityState !== 'hidden';
@@ -186,6 +187,11 @@ export default function Realistic3DAvatarRenderer(props) {
       renderer.domElement.setAttribute('aria-hidden', 'true');
       contextLostHandler = (event) => {
         event.preventDefault();
+        contextLost = true;
+        if (frameId) {
+          cancelAnimationFrame(frameId);
+          frameId = 0;
+        }
         if (!disposed) setReady(false);
       };
       renderer.domElement.addEventListener('webglcontextlost', contextLostHandler, false);
@@ -289,13 +295,13 @@ export default function Realistic3DAvatarRenderer(props) {
       resizeObserver.observe(mount);
 
       const scheduleFrame = () => {
-        if (disposed || !renderer || !pageVisible || !inViewport || frameId) return;
+        if (disposed || !renderer || contextLost || !pageVisible || !inViewport || frameId) return;
         frameId = requestAnimationFrame(animate);
       };
 
       const animate = (now) => {
         frameId = 0;
-        if (disposed || !renderer || !pageVisible || !inViewport) return;
+        if (disposed || !renderer || contextLost || !pageVisible || !inViewport) return;
         if (now - lastFrame < 1000 / 30) {
           scheduleFrame();
           return;

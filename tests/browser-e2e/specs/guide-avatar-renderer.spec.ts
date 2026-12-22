@@ -55,3 +55,41 @@ test('the 3D lawyer remains correctly framed in a narrow mobile viewport', async
   }));
   expect(dimensions.page).toBeLessThanOrEqual(dimensions.viewport);
 });
+
+
+test('the 3D Guide keeps its illustrated fallback when the local model cannot be loaded', async ({ page }) => {
+  await page.route('**/models/lawsense-guide.glb', (route) => route.fulfill({
+    status: 503,
+    contentType: 'text/plain',
+    body: 'Synthetic model fetch failure for fallback coverage.',
+  }));
+
+  await page.goto('/dev/avatar-preview');
+  await expect(page.getByRole('heading', { name: 'Realistic 3D lawyer preview' })).toBeVisible();
+
+  const stage = page.getByTestId('avatar-preview-stage');
+  const renderer = stage.locator('.ls-guide-3d-avatar__surface');
+  await expect(renderer).toHaveAttribute('data-ready', 'false');
+  await expect(stage.locator('.ls-guide-3d-avatar__fallback svg')).toBeVisible();
+  await expect(renderer.locator('canvas')).toHaveCount(0);
+});
+
+test('the 3D Guide stops its render loop and shows the fallback after WebGL context loss', async ({ page }) => {
+  await page.goto('/dev/avatar-preview');
+  await expect(page.getByRole('heading', { name: 'Realistic 3D lawyer preview' })).toBeVisible();
+
+  const stage = page.getByTestId('avatar-preview-stage');
+  const renderer = stage.locator('.ls-guide-3d-avatar__surface');
+  await expect(renderer).toHaveAttribute('data-ready', 'true', { timeout: 45_000 });
+
+  const canvas = renderer.locator('canvas.ls-guide-3d-avatar__canvas');
+  const prevented = await canvas.evaluate((element: HTMLCanvasElement) => {
+    const event = new Event('webglcontextlost', { cancelable: true });
+    const notCanceled = element.dispatchEvent(event);
+    return !notCanceled && event.defaultPrevented;
+  });
+  expect(prevented).toBe(true);
+
+  await expect(renderer).toHaveAttribute('data-ready', 'false');
+  await expect(stage.locator('.ls-guide-3d-avatar__fallback svg')).toBeVisible();
+});

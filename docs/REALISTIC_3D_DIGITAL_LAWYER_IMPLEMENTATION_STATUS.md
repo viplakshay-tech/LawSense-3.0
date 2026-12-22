@@ -25,14 +25,17 @@
 
 ## Verification
 
-Latest completed quality-gates run before the licence assertion adjustment:
+Latest fully completed quality-gates run before the context-loss hardening commit:
 
-- **Frontend:** passed lint, Guide/voice tests, avatar renderer contract, camera framing tests, local model validation, legal/advisory/session regression tests and production build.
-- **Backend:** Python unit/integration tests passed.
+- Run: [#51008279207](https://github.com/viplakshay-tech/LawSense-3.0/actions/runs/51008279207), on commit `7114856561e97494913a0da4d8114a3c2ca32d3b`.
+- **Frontend:** lint, unit/regression/avatar tests and production build passed.
+- **Backend:** Python unit and integration tests passed.
 - **Android:** Capacitor sync and debug APK build passed.
-- **Playwright:** 32 browser journeys passed, one optional local-Ollama test was skipped, and the new local-avatar asset smoke test failed only because its licence assertion did not tolerate a line break between “Motion Capture” and “Database”. The actual local licence file was served and contained the full attribution. The assertion has now been corrected to allow whitespace wrapping; a new full quality-gates run is required to verify it.
+- **Playwright:** **37 passed, 1 skipped**. The skipped test requires an optional local Qwen/Ollama service. The local GLB/licence smoke test, desktop idle/speaking render, narrow 390px mobile viewport, and Guide voice/text journeys passed.
 
-The current CI run must complete green before this PR is considered fully verified.
+The run produced desktop idle and speaking screenshots in the `lawsense-browser-visual-qa` artifact. Visual inspection confirms a coherent rigged character, visible state-driven gesture change and usable portrait framing. The current asset is still stylized rather than photo-real; this is a visual-quality gap, not a CI failure. Keep 3D opt-in pending character refinement and target-device review.
+
+The current change adds explicit render-loop suspension on WebGL context loss and browser fallback tests for both context loss and local GLB fetch failure. Those new tests are awaiting the next CI run.
 
 ## Remaining release gates
 
