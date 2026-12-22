@@ -100,6 +100,9 @@ export default function Realistic3DAvatarRenderer(props) {
     let mixer;
     let root;
     let headBone;
+    let headIsAnimated = false;
+    let headAppliedX = 0;
+    let headAppliedY = 0;
     let jawBone;
     let jawBaseX = 0;
     let activeAction;
@@ -218,6 +221,7 @@ export default function Realistic3DAvatarRenderer(props) {
       });
 
       if (gltf.animations?.length) {
+        headIsAnimated = gltf.animations.some((clip) => clip.tracks.some((track) => /head/i.test(track.name)));
         mixer = new THREE.AnimationMixer(root);
         const clip = chooseAnimationClip(gltf.animations, latestProps.current);
         if (clip) {
@@ -310,8 +314,14 @@ export default function Realistic3DAvatarRenderer(props) {
           const nod = !reducedMotion && current.gestureHint === 'gentle-nod'
             ? Math.sin(elapsed * 5.2) * 0.035
             : 0;
-          headBone.rotation.x += gaze[1] * 0.1 + nod;
-          headBone.rotation.y += gaze[0] * 0.12;
+          if (!headIsAnimated) {
+            headBone.rotation.x -= headAppliedX;
+            headBone.rotation.y -= headAppliedY;
+          }
+          headAppliedX = gaze[1] * 0.1 + nod;
+          headAppliedY = gaze[0] * 0.12;
+          headBone.rotation.x += headAppliedX;
+          headBone.rotation.y += headAppliedY;
         }
 
         if (!reducedMotion && !mixer && root) {
