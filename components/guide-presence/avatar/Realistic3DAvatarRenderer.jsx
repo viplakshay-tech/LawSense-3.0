@@ -118,11 +118,14 @@ export default function Realistic3DAvatarRenderer(props) {
     let resizeObserver;
     let loadedRoot;
     let contextLostHandler;
+    let visibilityChangeHandler;
+    let pageVisible = typeof document === 'undefined' || document.visibilityState !== 'hidden';
 
     const morphMeshes = [];
     const cleanup = () => {
       if (frameId) cancelAnimationFrame(frameId);
       resizeObserver?.disconnect();
+      if (visibilityChangeHandler) document.removeEventListener('visibilitychange', visibilityChangeHandler);
       mixer?.stopAllAction();
       if (loadedRoot) disposeObject(loadedRoot);
       if (renderer) {
@@ -282,10 +285,18 @@ export default function Realistic3DAvatarRenderer(props) {
       resizeObserver = new ResizeObserver(handleResize);
       resizeObserver.observe(mount);
 
-      const animate = (now) => {
-        if (disposed || !renderer) return;
+      const scheduleFrame = () => {
+        if (disposed || !renderer || !pageVisible || frameId) return;
         frameId = requestAnimationFrame(animate);
-        if (now - lastFrame < 1000 / 30) return;
+      };
+
+      const animate = (now) => {
+        frameId = 0;
+        if (disposed || !renderer || !pageVisible) return;
+        if (now - lastFrame < 1000 / 30) {
+          scheduleFrame();
+          return;
+        }
 
         const delta = Math.min((now - (lastFrame || now)) / 1000, 0.05);
         lastFrame = now;
@@ -405,9 +416,20 @@ export default function Realistic3DAvatarRenderer(props) {
         }
 
         renderer.render(scene, camera);
+        scheduleFrame();
       };
 
-      frameId = requestAnimationFrame(animate);
+      visibilityChangeHandler = () => {
+        pageVisible = document.visibilityState !== 'hidden';
+        if (!pageVisible && frameId) {
+          cancelAnimationFrame(frameId);
+          frameId = 0;
+          return;
+        }
+        scheduleFrame();
+      };
+      document.addEventListener('visibilitychange', visibilityChangeHandler);
+      scheduleFrame();
     };
 
     boot().catch(() => {
