@@ -6,29 +6,37 @@
 
 ## Implemented on the feature branch
 
-- Three.js is pinned to `0.187.0` and included in both package manifest and lockfile.
-- Renderer selection supports an opt-in `realistic-3d` mode through `NEXT_PUBLIC_LAWSENSE_AVATAR_RENDERER`.
-- The existing illustrated renderer remains the default and runtime fallback.
-- A client-only 3D renderer loads the GLB and Three.js modules after mount.
-- The renderer attempts to map named animation clips to Guide states, including idle, listening, thinking and speaking.
-- It supports basic morph-target matching for blink, expression and viseme cues, plus jaw-bone fallback, gaze and restrained nod behavior.
-- A same-origin-only model URL resolver prevents unapproved remote model fetching.
-- WebGL context loss and model load errors switch the display back to the illustrated Guide.
-- Focused avatar selection/model URL tests have been added to the CI frontend quality gate.
+- Three.js is pinned to `0.187.0` and dynamically imported only by the client-side renderer.
+- The renderer is lazy-loaded in its own bundle; the existing illustrated Guide remains the default and fallback.
+- Renderer selection is opt-in through `NEXT_PUBLIC_LAWSENSE_AVATAR_RENDERER=realistic-3d`.
+- A same-origin model URL resolver prevents remote avatar fetching.
+- A local-first character source file is versioned at `assets/avatar/lawsense-guide.json`.
+- GitHub Actions generates a GLB with Ara 3D Gen CLI `0.30.0`; it includes its original licence and source parameters.
+- The first export successfully produced a 7.15 MB, 54,282-triangle GLB with one rigged skin, 34 facial morph targets and Idle, Talk, Talk with gestures and Look around clips.
+- The first avatar-model validation passed, including all 14 speech visemes and the separate licence file.
+- The renderer maps the complete Oculus/Meta viseme target set, supports expression/blink morphs, animation clip switching, gaze, a jaw fallback and WebGL/model-load fallback.
+- Focused tests and the CI workflow cover the adapter, local model URL and speech morph contract.
 
-## Not yet completed or verified
+## Current verification state
 
-- No final lawyer character asset is bundled.
-- The asset's face, clothing, hair, cultural styling, topology and facial rig have not been accepted.
-- No production-grade phoneme-aligned lip-sync has been demonstrated. It depends on the actual speech provider supplying reliable viseme timings and the model exposing compatible facial controls.
-- No local build, browser visual test, mobile performance test or CI success is claimed until the latest pull request workflow completes.
-- The 3D renderer has not been enabled by default.
+- The first Ara character-generation job successfully generated, validated and uploaded the model artifact.
+- Its final Git push failed because concurrent feature-branch commits advanced the remote ref during the job. The workflow is being hardened to rebase its generated-model commit before pushing.
+- The first CI build of the existing LawSense quality-gates workflow was interrupted by later commits; it is not a green verification.
+- No visual test has yet confirmed the generated character's appearance in the LawSense browser workspace.
+- The prototype is not enabled by default and is not yet approved for release.
 
-## Acceptance gates before enabling by default
+## Remaining gates
 
-- Approved, redistributable model and license are checked into `public/models/`.
-- All existing Guide, case, legal, document and women-safety regression tests pass.
-- The new avatar tests, lint and production build pass.
-- Visual fallback is verified when WebGL or the GLB is unavailable.
-- Performance and thermal behavior are checked on the lower-spec target laptop and a representative mobile device.
-- The 3D mode is enabled only after those checks are reviewed.
+1. Commit the generated GLB and licence into the feature branch after the workflow's race-safe push.
+2. Run focused avatar tests, existing Guide/session/legal/safety tests, lint and production build to completion.
+3. Inspect the character visually in the browser and tune the head framing, expression strength and animation transitions.
+4. Check voice lip movement against browser and native speech. Browser speech cues are approximate unless the speech provider supplies timed visemes; do not claim phoneme-accurate lip-sync without measurement.
+5. Profile the 7.15 MB model, GPU use and frame rate on the lower-spec Windows laptop and a representative mobile device.
+6. Keep illustrated fallback and reduced-motion support available; keep camera off and microphone opt-in.
+
+## Explicitly preserved
+
+- Existing Guide Runtime, action allowlist and user-confirmation boundaries.
+- Existing legal intelligence, CaseState and evidence model.
+- Existing women’s-safety routes and dedicated flows.
+- Existing text/voice conversation fallback when WebGL/model loading fails.
