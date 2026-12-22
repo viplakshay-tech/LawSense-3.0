@@ -31,23 +31,17 @@ export default function AvatarPreviewClient() {
   const [speechTiming, setSpeechTiming] = useState<AvatarSpeechTiming>();
 
   useEffect(() => {
-    if (state !== 'SPEAKING') {
-      setSpeechTiming(undefined);
-      return;
-    }
+    if (state !== 'SPEAKING') return;
 
     const startedAt = performance.now();
-    const update = () => {
+    const interval = window.setInterval(() => {
       const now = performance.now();
       setSpeechTiming({
         currentTimeMs: (now - startedAt) % 1440,
         updatedAtMs: now,
         cues: SPEECH_CUES,
       });
-    };
-
-    update();
-    const interval = window.setInterval(update, 80);
+    }, 80);
     return () => window.clearInterval(interval);
   }, [state]);
 
@@ -84,7 +78,10 @@ export default function AvatarPreviewClient() {
                 key={nextState}
                 type="button"
                 aria-pressed={state === nextState}
-                onClick={() => setState(nextState)}
+                onClick={() => {
+                  setState(nextState);
+                  if (nextState !== 'SPEAKING') setSpeechTiming(undefined);
+                }}
                 className="min-h-10 rounded-full border border-white/15 px-4 text-sm font-medium text-slate-200 transition hover:border-[#d7b17c]/60 hover:bg-white/5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#d7b17c] aria-pressed:border-[#d7b17c] aria-pressed:bg-[#d7b17c]/10 aria-pressed:text-[#f5d8aa]"
               >
                 {label}
