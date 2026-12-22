@@ -306,7 +306,7 @@ export function GuideConversationPanel({
 export function GuideControlSurface() {
   const pathname = usePathname();
   const router = useRouter();
-  const { snapshot, presentation: model, contextualMessage, messages, actionRunning, runAction, interruptSpeech, dismissError } = useGuideRuntime();
+  const { snapshot, presentation: model, contextualMessage, messages, speechTiming, actionRunning, runAction, interruptSpeech, dismissError } = useGuideRuntime();
   const [expanded, setExpanded] = useState(false);
   const expandedRef = useRef(expanded);
   const toggleRef = useRef<HTMLButtonElement>(null);
@@ -484,6 +484,7 @@ export function GuideControlSurface() {
               <GuidePresence
                 state={presenceState}
                 speechState={snapshot.speechState}
+                speechTiming={speechTiming ?? undefined}
                 size="compact"
                 detail={contextualMessage.text}
                 accessibleLabel={`Guide state: ${stateText}`}
