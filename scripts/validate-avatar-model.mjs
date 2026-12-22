@@ -54,6 +54,15 @@ async function main() {
   }
 
   const skinCount = document.skins?.length ?? 0;
+  const triangleCount = (document.meshes ?? []).reduce((meshTotal, mesh) =>
+    meshTotal + (mesh.primitives ?? []).reduce((primitiveTotal, primitive) => {
+      const accessorIndex = primitive.indices ?? primitive.attributes?.POSITION;
+      const elementCount = document.accessors?.[accessorIndex]?.count ?? 0;
+      const mode = primitive.mode ?? 4;
+      if (mode === 4) return primitiveTotal + Math.floor(elementCount / 3);
+      if (mode === 5 || mode === 6) return primitiveTotal + Math.max(0, elementCount - 2);
+      return primitiveTotal;
+    }, 0), 0);
   const animationNames = (document.animations ?? []).map((animation) => animation.name || '(unnamed)');
   const morphNames = (document.meshes ?? []).flatMap((mesh) => mesh.extras?.targetNames ?? []);
   const normalizedMorphNames = morphNames.map((name) => String(name).toLowerCase());
@@ -86,6 +95,7 @@ async function main() {
   console.log('[avatar-model] GLB inspection');
   console.log(`  File size: ${(model.length / 1024 / 1024).toFixed(2)} MB`);
   console.log(`  Meshes: ${document.meshes?.length ?? 0}`);
+  console.log(`  Triangles: ${triangleCount.toLocaleString('en-US')}`);
   console.log(`  Skins: ${skinCount}`);
   console.log(`  Animations: ${animationNames.length ? animationNames.join(', ') : 'none'}`);
   console.log(`  Morph targets: ${morphNames.length}`);
@@ -94,6 +104,9 @@ async function main() {
   console.log(`  Key bones: head=${jointNames.some((name) => /^head$/i.test(name)) ? 'yes' : 'no'}, jaw=${jointNames.some((name) => /jaw|mandible/i.test(name)) ? 'yes' : 'no'}`);
   console.log(`  Separate license file: ${licenseFound ? 'found' : 'MISSING'}`);
 
+  if (triangleCount === 0) fail('No triangle geometry was found in the model.');
+  if (triangleCount > 80_000) fail(`The model has ${triangleCount.toLocaleString('en-US')} triangles, above the 80,000-triangle mobile safety ceiling.`);
+  else if (triangleCount > 60_000) console.warn('[avatar-model] WARNING: the model exceeds the recommended 60,000-triangle mobile budget.');
   if (skinCount === 0) fail('No skin/skeleton is present; the model is not rigged.');
   if (animationNames.length === 0) fail('No animation clips are present. Add at least an idle clip.');
   if (!licenseFound) fail('A separate license/copyright file is required before this asset can be distributed.');
