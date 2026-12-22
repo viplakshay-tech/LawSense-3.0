@@ -1,12 +1,12 @@
 import type { AvatarAdapter } from './types';
-import { illustratedAvatarAdapter } from './AvatarSurface';
 
 export type AvatarRendererMode = 'illustrated' | 'realistic-3d';
 
 export interface AvatarAdapterSelection {
   mode: AvatarRendererMode;
   realistic3dAdapter?: AvatarAdapter | null;
-  fallbackAdapter?: AvatarAdapter;
+  /** The caller supplies the existing illustrated adapter as the safe fallback. */
+  fallbackAdapter: AvatarAdapter;
 }
 
 export interface AvatarAdapterSelectionResult {
@@ -18,13 +18,13 @@ export interface AvatarAdapterSelectionResult {
 
 /**
  * Resolve a requested renderer without making the 3D engine a hard dependency.
- * The illustrated renderer remains the safe default until a licensed, tested
- * realistic 3D adapter is supplied by the client-only integration.
+ * The caller supplies the existing illustrated renderer as the fallback until
+ * a licensed, tested realistic 3D adapter is available.
  */
 export function selectAvatarAdapter({
   mode,
   realistic3dAdapter,
-  fallbackAdapter = illustratedAvatarAdapter,
+  fallbackAdapter,
 }: AvatarAdapterSelection): AvatarAdapterSelectionResult {
   if (mode === 'realistic-3d') {
     if (realistic3dAdapter?.kind === 'human-avatar-engine') {
