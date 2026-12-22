@@ -1,0 +1,105 @@
+name: Build LawSense 3D Guide avatar
+
+on:
+  push:
+    branches:
+      - feature/realistic3d-digital-lawyer-foundation
+    paths:
+      - "assets/avatar/lawsense-guide.json"
+      - ".github/workflows/build-guide-avatar.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: lawsense-guide-avatar-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build-avatar:
+    name: Generate licensed local GLB
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      ARA3D_VERSION: "0.30.0"
+      ARA3D_CACHE: ${{ github.workspace }}/.ara3d-cache
+    steps:
+      - name: Check out feature branch
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }
+          persist-credentials: true
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Cache Ara character data
+        uses: actions/cache@v4
+        with:
+          path: .ara3d-cache
+          key: ara3d-data-${{ env.ARA3D_VERSION }}
+
+      - name: Generate the character locally in CI
+        run: >
+          npx -y "ara3d@${ARA3D_VERSION}" export
+          --params assets/avatar/lawsense-guide.json
+          --formats zip
+          --detail medium
+          --animations idle,talk,talk_gestures,look_around
+          --out avatar-build
+
+      - name: Extract GLB and original licence
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p avatar-extracted public/models
+          mapfile -t archives < <(find avatar-build -type f -iname '*.zip' -print)
+          if [ "${#archives[@]}" -eq 0 ]; then
+            echo "Ara did not produce a ZIP export." >&2
+            find avatar-build -maxdepth 3 -type f -print >&2 || true
+            exit 1
+          fi
+          for archive in "${archives[@]}"; do
+            unzip -o "$archive" -d avatar-extracted >/dev/null
+          done
+          mapfile -t models < <(find avatar-extracted -type f -iname '*.glb' -print)
+          mapfile -t licenses < <(find avatar-extracted -type f \( -iname 'LICENSE' -o -iname 'LICENSE.txt' \) -print)
+          if [ "${#models[@]}" -eq 0 ] || [ "${#licenses[@]}" -eq 0 ]; then
+            echo "The Ara export did not include both a GLB and its licence." >&2
+            find avatar-extracted -maxdepth 4 -type f -print >&2 || true
+            exit 1
+          fi
+          cp "${models[0]}" public/models/lawsense-guide.glb
+          cp "${licenses[0]}" public/models/ARA3D_LICENSE.txt
+          cp assets/avatar/lawsense-guide.json public/models/params.json
+
+      - name: Validate the exported avatar
+        run: npm run validate:avatar-model
+
+      - name: Upload generated model for review
+        uses: actions/upload-artifact@v4
+        with:
+          name: lawsense-guide-avatar
+          path: |
+            public/models/lawsense-guide.glb
+            public/models/ARA3D_LICENSE.txt
+            public/models/params.json
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Commit the generated character to the feature branch
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add public/models/lawsense-guide.glb public/models/ARA3D_LICENSE.txt public/models/params.json
+          if git diff --cached --quiet; then
+            echo "Generated avatar is unchanged; no commit is required."
+          else
+            git commit -m "build(guide): add generated realistic 3D lawyer avatar"
+            git push origin "HEAD:${GITHUB_REF_NAME}"
+          fi
