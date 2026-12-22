@@ -12,7 +12,8 @@
     "test:guide": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --experimental-strip-types --test tests/guide/voice-presentation.test.mjs",
     "test:advisory": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --experimental-strip-types --test tests/case-shell/legal-advisory-refresh.test.mjs",
     "test:session-restoration": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --experimental-strip-types --test tests/session-case-restoration.test.mjs",
-    "test:avatar-selection": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --experimental-strip-types --test tests/guide/avatar-adapter-selection.test.mjs"
+    "test:avatar-selection": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --experimental-strip-types --test tests/guide/avatar-adapter-selection.test.mjs",
+    "test:avatar": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --experimental-strip-types --test tests/guide/avatar-adapter-selection.test.mjs tests/guide/avatar-model-config.test.mjs"
   },
   "dependencies": {
     "@capacitor/android": "^8.5.3",
