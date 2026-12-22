@@ -1,6 +1,6 @@
 # LawSense — Realistic 3D Digital Lawyer Implementation Plan
 
-**Status:** Approved technical direction; implementation plan only  
+**Status:** Approved architecture and staged implementation plan. Current implementation and verification are tracked in [REALISTIC_3D_DIGITAL_LAWYER_IMPLEMENTATION_STATUS.md](./REALISTIC_3D_DIGITAL_LAWYER_IMPLEMENTATION_STATUS.md).  
 **Base branch:** `lawsense-3-integration`  
 **Working branch:** `feature/realistic3d-digital-lawyer-foundation`  
 **Product decision:** Realistic 3D human avatar  
@@ -25,7 +25,7 @@ The implementation branch was created from the audited default branch. Relevant 
 - `GuideConversation` and `VoiceCaseClient` already provide voice capture, transcript review, explicit confirmation, playback, and case-aware conversation integration.
 - The Guide integration contract explicitly keeps the camera off by default, requires explicit microphone activation, and protects women’s-safety routes.
 
-This is a plan, not a claim that a 3D avatar, real-time facial rig, or production lip-sync is already implemented.
+This document records the intended architecture and acceptance gates. The current prototype implementation is documented separately; visual, device and speech-synchronization acceptance gates remain open.
 
 ## 3. Target architecture
 
@@ -75,7 +75,7 @@ No avatar component may call legal APIs, mutate CaseState, select actions, or by
 - Use a browser-side WebGL renderer with a glTF 2.0 character asset.
 - Evaluate Three.js as the low-level renderer; use React Three Fiber only if it materially simplifies lifecycle and React integration without compromising bundle size or stability.
 - Keep the renderer dynamically imported so server rendering and non-WebGL routes do not load the 3D stack.
-- Use a Blender-authored, optimized humanoid model with a facial rig and named morph targets (blend shapes) for blink, jaw, smile, brow, and speech visemes.
+- The current prototype uses an Ara 3D Gen 0.30.0-generated glTF humanoid, with a full rig and named facial/speech morph targets. Blender may be used for future character refinement or asset optimization if profiling justifies it.
 - Use a consistent animation naming contract for idle breathing, listening, thinking, speaking, gentle nod, and return-to-neutral.
 - Prefer a local, versioned character asset in the repository or a documented local asset pipeline. Do not add a paid hosted avatar dependency as a runtime requirement.
 
@@ -204,4 +204,4 @@ After the renderer is stable, connect speech lifecycle and viseme timing through
 
 ## 12. First coding task
 
-Inspect and test the existing avatar adapter contract, then implement the smallest safe change: a renderer selection boundary that preserves the illustrated default and supports a dynamically loaded 3D renderer behind an explicit feature flag. Do not bundle a large model or introduce the 3D dependency until the renderer shell and fallback tests are in place.
+The initial renderer-selection boundary, client-only Three.js loader, local GLB pipeline, state/viseme mapping, speech-language integration, and resource lifecycle guards have been implemented on the working branch. Continue with the remaining acceptance work: finish CI verification, inspect the avatar visually in the actual Guide workspace, and profile frame rate, GPU memory, download/cache behavior and thermal performance on representative devices. Keep the 3D renderer opt-in until those gates pass.
