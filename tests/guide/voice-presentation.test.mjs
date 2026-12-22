@@ -7,6 +7,7 @@ import { beginGuideTurn, clearGuideSession, finishGuideTurn, getGuideSessionSnap
 import { guideVoiceSnapshotForEvent } from '../../components/guide-runtime/voice-adapter/visual-state.ts';
 import {
   createGuideConversationResponse,
+  createApproximateWordVisemeTiming,
   guideConversationPresentation,
   selectGuideSpeechVoice,
   resolveGuideActionProposal,
@@ -342,4 +343,32 @@ test('Guide surfaces local model readiness without a cloud fallback', () => {
   assert.match(guideModelStatusBanner, /Guide chat does not fall back to a cloud model/);
   assert.match(guideControlSurfaceSource, /<GuideModelStatusBanner \/>/);
   assert.match(voiceConversationSource, /<GuideModelStatusBanner \/>/);
+});
+
+
+test('browser speech word boundaries produce bounded, monotonic approximate viseme cues', () => {
+  const timing = createApproximateWordVisemeTiming('mom legal', 0, 520, 10000);
+  assert.ok(timing);
+  assert.equal(timing.currentTimeMs, 520);
+  assert.equal(timing.updatedAtMs, 10000);
+  assert.deepEqual(timing.cues.map((cue) => cue.viseme), ['M', 'O', 'M']);
+  assert.ok(timing.cues.every((cue) => cue.durationMs >= 55 && cue.durationMs <= 122));
+  assert.ok(timing.cues[1].startMs > timing.cues[0].startMs);
+});
+
+test('approximate word visemes recognize common English digraphs and Hindi text', () => {
+  const english = createApproximateWordVisemeTiming('the', 0, 0, 100);
+  assert.deepEqual(english?.cues.map((cue) => cue.viseme), ['TH', 'E']);
+
+  const hindi = createApproximateWordVisemeTiming('नमस्ते', 0, 100, 200);
+  assert.ok(hindi);
+  assert.ok(hindi.cues.some((cue) => cue.viseme === 'NN'));
+  assert.ok(hindi.cues.some((cue) => cue.viseme === 'M'));
+  assert.ok(hindi.cues.some((cue) => cue.viseme === 'E'));
+});
+
+test('word-boundary cues reject invalid offsets and whitespace boundaries', () => {
+  assert.equal(createApproximateWordVisemeTiming('hello', -1, 0, 1), null);
+  assert.equal(createApproximateWordVisemeTiming('hello', 99, 0, 1), null);
+  assert.equal(createApproximateWordVisemeTiming('hello world', 5, 0, 1), null);
 });
