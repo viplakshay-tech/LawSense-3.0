@@ -60,6 +60,17 @@ async function main() {
   const facialMorphs = normalizedMorphNames.filter((name) =>
     /(blink|eye.?close|jaw|mouth|viseme|smile|frown)/i.test(name),
   );
+  const requiredVisemes = [
+    'viseme_pp', 'viseme_ff', 'viseme_th', 'viseme_dd', 'viseme_kk',
+    'viseme_ch', 'viseme_ss', 'viseme_nn', 'viseme_rr', 'viseme_aa',
+    'viseme_e', 'viseme_i', 'viseme_o', 'viseme_u',
+  ];
+  const missingVisemes = requiredVisemes.filter((name) => !normalizedMorphNames.includes(name));
+  const hasIdle = animationNames.some((name) => /idle/i.test(name));
+  const hasTalk = animationNames.some((name) => /talk/i.test(name));
+  const jointNames = (document.skins ?? []).flatMap((skin) =>
+    (skin.joints ?? []).map((index) => String(document.nodes?.[index]?.name ?? '').toLowerCase()),
+  );
   const licensePath = licenseCandidates.map((name) => join(modelsDirectory, name));
   let licenseFound = false;
   for (const candidate of licensePath) {
@@ -79,13 +90,27 @@ async function main() {
   console.log(`  Animations: ${animationNames.length ? animationNames.join(', ') : 'none'}`);
   console.log(`  Morph targets: ${morphNames.length}`);
   console.log(`  Facial morph candidates: ${facialMorphs.length ? facialMorphs.join(', ') : 'none detected'}`);
+  console.log(`  Speech visemes missing: ${missingVisemes.length ? missingVisemes.join(', ') : 'none'}`);
+  console.log(`  Key bones: head=${jointNames.some((name) => /^head$/i.test(name)) ? 'yes' : 'no'}, jaw=${jointNames.some((name) => /jaw|mandible/i.test(name)) ? 'yes' : 'no'}`);
   console.log(`  Separate license file: ${licenseFound ? 'found' : 'MISSING'}`);
 
   if (skinCount === 0) fail('No skin/skeleton is present; the model is not rigged.');
   if (animationNames.length === 0) fail('No animation clips are present. Add at least an idle clip.');
   if (!licenseFound) fail('A separate license/copyright file is required before this asset can be distributed.');
   if (facialMorphs.length === 0) {
-    console.warn('[avatar-model] WARNING: no named facial morph targets were detected. Lip-sync may be limited to jaw-bone or talk-clip fallback.');
+    fail('No named facial morph targets were detected.');
+  }
+  if (missingVisemes.length > 0) {
+    fail(`The model is missing speech viseme targets: ${missingVisemes.join(', ')}.`);
+  }
+  if (!jointNames.some((name) => /^head$/i.test(name))) {
+    fail('The rig does not expose a head bone named "head".');
+  }
+  if (!jointNames.some((name) => /jaw|mandible/i.test(name))) {
+    console.warn('[avatar-model] WARNING: no jaw bone found. Jaw movement will rely on speech blend shapes.');
+  }
+  if (!hasIdle || !hasTalk) {
+    fail('The model must include both Idle and Talk animation clips.');
   }
   if (model.length > 5 * 1024 * 1024) {
     console.warn('[avatar-model] WARNING: the model exceeds the recommended 5 MB budget. Optimize textures/geometry for mobile.');
