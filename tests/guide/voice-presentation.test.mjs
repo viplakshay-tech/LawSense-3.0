@@ -346,6 +346,14 @@ test('Guide surfaces local model readiness without a cloud fallback', () => {
 });
 
 
+test('shared Guide speech timing drives the persistent and workspace avatar renderers', () => {
+  assert.match(guideRuntimeProvider, /createApproximateWordVisemeTiming/);
+  assert.match(guideRuntimeProvider, /utterance\.onboundary/);
+  assert.match(guideRuntimeProvider, /setSpeechTiming\(null\)/);
+  assert.match(guideControlSurfaceSource, /speechTiming=\{speechTiming \?\? undefined\}/);
+  assert.match(guideWorkspaceSource, /speechTiming=\{speechTiming \?\? undefined\}/);
+});
+
 test('browser speech word boundaries produce bounded, monotonic approximate viseme cues', () => {
   const timing = createApproximateWordVisemeTiming('mom legal', 0, 520, 10000);
   assert.ok(timing);
