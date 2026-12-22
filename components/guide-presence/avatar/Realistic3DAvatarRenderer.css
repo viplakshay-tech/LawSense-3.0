@@ -1,0 +1,49 @@
+.ls-guide-3d-avatar__surface {
+  width:100%;
+  height:100%;
+  min-height:inherit;
+  position:relative;
+  display:grid;
+  place-items:center;
+  overflow:hidden;
+  isolation:isolate;
+}
+
+.ls-guide-3d-avatar__canvasHost {
+  position:absolute;
+  inset:0;
+  opacity:0;
+  transition:opacity .35s ease;
+}
+
+.ls-guide-3d-avatar__surface[data-ready=true] .ls-guide-3d-avatar__canvasHost {
+  opacity:1;
+}
+
+.ls-guide-3d-avatar__canvas {
+  display:block;
+  width:100%;
+  height:100%;
+  outline:none;
+}
+
+.ls-guide-3d-avatar__fallback {
+  position:absolute;
+  inset:0;
+  display:grid;
+  place-items:center;
+  opacity:1;
+  transition:opacity .35s ease;
+}
+
+.ls-guide-3d-avatar__surface[data-ready=true] .ls-guide-3d-avatar__fallback {
+  opacity:0;
+  pointer-events:none;
+}
+
+@media (prefers-reduced-motion:reduce) {
+  .ls-guide-3d-avatar__canvasHost,
+  .ls-guide-3d-avatar__fallback {
+    transition:none;
+  }
+}
