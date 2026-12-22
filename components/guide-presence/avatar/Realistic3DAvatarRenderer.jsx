@@ -84,7 +84,10 @@ export default function Realistic3DAvatarRenderer(props) {
   const mountRef = useRef(null);
   const latestProps = useRef(props);
   const [ready, setReady] = useState(false);
-  latestProps.current = props;
+
+  useEffect(() => {
+    latestProps.current = props;
+  }, [props]);
 
   const configuredModelUrl = process.env.NEXT_PUBLIC_LAWSENSE_3D_AVATAR_MODEL_URL;
   const modelUrl = resolveAvatarModelUrl(configuredModelUrl);
