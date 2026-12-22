@@ -87,6 +87,7 @@ export default function Realistic3DAvatarRenderer(props) {
     let elapsed = 0;
     let resizeObserver;
     let loadedRoot;
+    let contextLostHandler;
 
     const morphMeshes = [];
     const cleanup = () => {
@@ -95,6 +96,7 @@ export default function Realistic3DAvatarRenderer(props) {
       mixer?.stopAllAction();
       if (loadedRoot) disposeObject(loadedRoot);
       if (renderer) {
+        if (contextLostHandler) renderer.domElement?.removeEventListener('webglcontextlost', contextLostHandler);
         renderer.setAnimationLoop(null);
         renderer.dispose();
         renderer.forceContextLoss();
@@ -146,6 +148,11 @@ export default function Realistic3DAvatarRenderer(props) {
       renderer.toneMappingExposure = 1.05;
       renderer.domElement.className = 'ls-guide-3d-avatar__canvas';
       renderer.domElement.setAttribute('aria-hidden', 'true');
+      contextLostHandler = (event) => {
+        event.preventDefault();
+        if (!disposed) setReady(false);
+      };
+      renderer.domElement.addEventListener('webglcontextlost', contextLostHandler, false);
       mount.appendChild(renderer.domElement);
 
       const loader = new GLTFLoader();
@@ -249,6 +256,7 @@ export default function Realistic3DAvatarRenderer(props) {
         const envelope = speaking
           ? (viseme ? (viseme === 'M' || viseme === 'FV' || viseme === 'L' ? 0.025 : 0.12) : 0.045 + Math.abs(Math.sin(elapsed * 10.5)) * 0.12)
           : 0;
+        let hasVisemeMorph = false;
 
         for (const mesh of morphMeshes) {
           const dictionary = mesh.morphTargetDictionary;
@@ -274,13 +282,14 @@ export default function Realistic3DAvatarRenderer(props) {
             for (const [name, index] of Object.entries(dictionary)) {
               if (patterns.some((pattern) => pattern.test(name))) {
                 influences[index] = Math.max(influences[index] || 0, envelope > 0 ? 1 : 0);
+                hasVisemeMorph = true;
               }
             }
           }
         }
 
         if (jawBone) {
-          const jawTarget = speaking && (!viseme || !morphMeshes.length) ? envelope : 0;
+          const jawTarget = speaking && !hasVisemeMorph ? envelope : 0;
           jawBone.rotation.x = jawBaseX - jawTarget;
         }
 
