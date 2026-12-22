@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
 import { Mic, MicOff, RotateCcw, Send } from 'lucide-react';
 import type { GuideVoiceEvent, VoiceLanguage } from '@/components/guide-runtime/voice-adapter/events';
 import type { RecognitionLanguage } from './VoiceCapture';
+import type { AvatarSpeechTiming } from '@/components/guide-presence/avatar/types';
 import { sendGuideMessage, type GuideActionName } from '@/lib/api';
 import { GuideModelStatusBanner } from '@/components/guide-presence/GuideModelStatusBanner';
 import {
@@ -22,6 +23,7 @@ import {
 } from './native-guide-audio';
 import {
   createGuideConversationResponse,
+  createApproximateWordVisemeTiming,
   guideConversationPresentation,
   selectGuideSpeechVoice,
   resolveGuideActionProposal,
@@ -79,6 +81,7 @@ interface GuideConversationProps {
   onStateChange?: (presentation: GuideConversationPresentation) => void;
   onRuntimeEvent?: (event: GuideVoiceEvent) => void;
   onActiveChange?: (active: boolean) => void;
+  onSpeechTimingChange?: (timing: AvatarSpeechTiming | null) => void;
 }
 
 function createId(prefix: string): string {
@@ -127,6 +130,7 @@ export default function GuideConversation({
   onStateChange,
   onRuntimeEvent,
   onActiveChange,
+  onSpeechTimingChange,
 }: GuideConversationProps) {
   const [presentation, setPresentation] = useState(() => guideConversationPresentation('idle'));
   const { turns, appendTurn, updateTurn } = useGuideSession(caseId);
@@ -160,6 +164,7 @@ export default function GuideConversation({
   const onStateChangeRef = useRef(onStateChange);
   const onRuntimeEventRef = useRef(onRuntimeEvent);
   const onActiveChangeRef = useRef(onActiveChange);
+  const onSpeechTimingChangeRef = useRef(onSpeechTimingChange);
   const nativeCapabilitiesRef = useRef<NativeGuideAudioCapabilities | null>(null);
   const transcriptDraftRef = useRef('');
   const nativeTtsRef = useRef<{ responseId: string; operation: number; afterSpeech: () => void } | null>(null);
@@ -174,6 +179,7 @@ export default function GuideConversation({
   useEffect(() => { onStateChangeRef.current = onStateChange; }, [onStateChange]);
   useEffect(() => { onRuntimeEventRef.current = onRuntimeEvent; }, [onRuntimeEvent]);
   useEffect(() => { onActiveChangeRef.current = onActiveChange; }, [onActiveChange]);
+  useEffect(() => { onSpeechTimingChangeRef.current = onSpeechTimingChange; }, [onSpeechTimingChange]);
 
   const transition = useCallback((status: GuideConversationStatus, detail?: string) => {
     const next = guideConversationPresentation(status, detail);
@@ -245,6 +251,7 @@ export default function GuideConversation({
         onRuntimeEventRef.current?.({ type: 'capture_failed', draftId: draftIdRef.current, captureId: currentCaptureIdRef.current, detail });
       }),
       subscribeNativeGuideAudio('speechStarted', (event) => {
+        onSpeechTimingChangeRef.current?.(null);
         const activeSpeech = nativeTtsRef.current;
         if (!activeSpeech || event.responseId !== activeSpeech.responseId || activeSpeech.operation !== speechOperationRef.current) return;
         updateGuideAudio(activeSpeech.responseId, 'speaking');
@@ -256,6 +263,7 @@ export default function GuideConversation({
         const activeSpeech = nativeTtsRef.current;
         if (!activeSpeech || event.responseId !== activeSpeech.responseId || activeSpeech.operation !== speechOperationRef.current) return;
         nativeTtsRef.current = null;
+        onSpeechTimingChangeRef.current?.(null);
         if (speechStartTimerRef.current) clearTimeout(speechStartTimerRef.current);
         speechStartTimerRef.current = null;
         updateGuideAudio(activeSpeech.responseId, 'spoken');
@@ -266,6 +274,7 @@ export default function GuideConversation({
         const activeSpeech = nativeTtsRef.current;
         if (!activeSpeech || event.responseId !== activeSpeech.responseId) return;
         nativeTtsRef.current = null;
+        onSpeechTimingChangeRef.current?.(null);
         const detail = typeof event.detail === 'string' ? event.detail : 'Android could not play this response. The text remains available.';
         setSpeechUnavailable(true);
         updateGuideAudio(activeSpeech.responseId, 'failed');
@@ -296,6 +305,7 @@ export default function GuideConversation({
     responseId: string,
     afterSpeech: () => void,
   ) => {
+    onSpeechTimingChangeRef.current?.(null);
     if (nativeCapabilitiesRef.current) {
       const capabilities = nativeCapabilitiesRef.current;
       if (!capabilities.ttsAvailable) {
@@ -366,13 +376,25 @@ export default function GuideConversation({
       if (speechOperationRef.current !== operation || utteranceRef.current !== utterance) return;
       if (speechStartTimerRef.current) clearTimeout(speechStartTimerRef.current);
       speechStartTimerRef.current = null;
+      onSpeechTimingChangeRef.current?.(null);
       updateGuideAudio(responseId, 'speaking');
       setSpeechUnavailable(false);
       transition('speaking');
       onRuntimeEventRef.current?.({ type: 'speech_started', responseId });
     };
+    utterance.onboundary = (event: SpeechSynthesisEvent) => {
+      if (speechOperationRef.current !== operation || utteranceRef.current !== utterance) return;
+      const timing = createApproximateWordVisemeTiming(
+        text,
+        event.charIndex,
+        event.elapsedTime * 1000,
+        performance.now(),
+      );
+      if (timing) onSpeechTimingChangeRef.current?.(timing);
+    };
     utterance.onend = () => {
       if (speechOperationRef.current !== operation || utteranceRef.current !== utterance) return;
+      onSpeechTimingChangeRef.current?.(null);
       if (speechStartTimerRef.current) clearTimeout(speechStartTimerRef.current);
       speechStartTimerRef.current = null;
       utteranceRef.current = null;
@@ -382,6 +404,7 @@ export default function GuideConversation({
     };
     utterance.onerror = (event) => {
       if (speechOperationRef.current !== operation || utteranceRef.current !== utterance) return;
+      onSpeechTimingChangeRef.current?.(null);
       if (speechStartTimerRef.current) clearTimeout(speechStartTimerRef.current);
       speechStartTimerRef.current = null;
       utteranceRef.current = null;
@@ -400,6 +423,7 @@ export default function GuideConversation({
     speechStartTimerRef.current = setTimeout(() => {
       if (speechOperationRef.current !== operation || utteranceRef.current !== utterance) return;
       synthesis.cancel();
+      onSpeechTimingChangeRef.current?.(null);
       utteranceRef.current = null;
       speechStartTimerRef.current = null;
       const detail = 'The browser did not start spoken playback. The reply remains readable below.';
@@ -760,6 +784,7 @@ export default function GuideConversation({
     if (speechStartTimerRef.current) clearTimeout(speechStartTimerRef.current);
     speechStartTimerRef.current = null;
     const wasSpeaking = Boolean(utteranceRef.current || nativeTtsRef.current);
+    onSpeechTimingChangeRef.current?.(null);
     speechOperationRef.current += 1;
     utteranceRef.current = null;
     nativeTtsRef.current = null;
@@ -795,6 +820,7 @@ export default function GuideConversation({
       callActiveRef.current = false;
       shouldListenRef.current = false;
       speechOperationRef.current += 1;
+      onSpeechTimingChangeRef.current?.(null);
       if (speechStartTimerRef.current) clearTimeout(speechStartTimerRef.current);
       speechStartTimerRef.current = null;
       const recognition = recognitionRef.current;
