@@ -1,5 +1,6 @@
 import { access, readFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
+import process from 'node:process';
 
 const modelsDirectory = resolve(process.cwd(), 'public', 'models');
 const modelPath = join(modelsDirectory, 'lawsense-guide.glb');
