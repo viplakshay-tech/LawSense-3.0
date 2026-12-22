@@ -1,6 +1,6 @@
 import type { AvatarAdapter, AvatarSurfaceProps } from './types';
 import { IllustratedAvatarRenderer } from './IllustratedAvatarRenderer';
-import Realistic3DAvatarRenderer from './Realistic3DAvatarRenderer';
+import Realistic3DAvatarRenderer from './Realistic3DAvatarRendererLoader';
 import { selectAvatarAdapter } from './adapter-selection';
 
 export const illustratedAvatarAdapter: AvatarAdapter = {
