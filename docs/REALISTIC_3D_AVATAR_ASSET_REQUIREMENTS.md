@@ -28,12 +28,12 @@ The base uses Ara's Asian female skin/feature assets as an approximate starting 
 - Adult female professional character based on the Ara 3D Gen `The Power Lawyer` preset.
 - 34-year-old setting, dark-brown eyes and tied-back dark hair.
 - Navy professional suit; restrained makeup and neutral default expression.
-- Full 163-bone rig with head/jaw/eye support.
+- Full character rig with 164 skin joints, including head/jaw/eye support.
 - Facial blend shapes for expressions and blinking, plus all 14 Oculus/Meta speech visemes.
 - Animation clips: Idle, Talk, Talk with gestures and Look around.
-- Medium detail export. The first CI export measured 54,282 triangles and a 7.15 MB GLB.
+- Medium detail export. The committed GLB measures 54,388 triangles and 7.55 MB (7.20 MiB), with 164 skin joints.
 
-The 5 MB target is a mobile optimization guideline, not a strict build failure. The current 7.15 MB prototype is small enough for a first visual test but should be profiled on lower-spec devices before enabling it by default.
+The 5 MB target is a mobile optimization guideline, not a strict build failure. The current 7.55 MB prototype is suitable for initial visual testing but should be profiled on lower-spec devices before enabling it by default.
 
 ## Speech animation contract
 
